@@ -2,7 +2,6 @@
 Tests for purchase order endpoints.
 """
 import pytest
-
 from main import purchase_orders
 
 BACKLOG_ID = "1"
@@ -49,10 +48,22 @@ class TestCreatePurchaseOrder:
         assert response.status_code == 404
 
     def test_invalid_input_rejected(self, client):
-        assert client.post("/api/purchase-orders", json={**NEW_PO, "supplier_name": "   "}).status_code == 400
-        assert client.post("/api/purchase-orders", json={**NEW_PO, "quantity": 0}).status_code == 400
-        assert client.post("/api/purchase-orders", json={**NEW_PO, "unit_cost": -1}).status_code == 400
-        assert client.post("/api/purchase-orders", json={**NEW_PO, "expected_delivery_date": "15/01/2026"}).status_code == 400
+        assert (
+            client.post("/api/purchase-orders", json={**NEW_PO, "supplier_name": "   "}).status_code
+            == 400
+        )
+        assert (
+            client.post("/api/purchase-orders", json={**NEW_PO, "quantity": 0}).status_code == 400
+        )
+        assert (
+            client.post("/api/purchase-orders", json={**NEW_PO, "unit_cost": -1}).status_code == 400
+        )
+        assert (
+            client.post(
+                "/api/purchase-orders", json={**NEW_PO, "expected_delivery_date": "15/01/2026"}
+            ).status_code
+            == 400
+        )
 
     def test_duplicate_purchase_order_rejected(self, client):
         assert client.post("/api/purchase-orders", json=NEW_PO).status_code == 201

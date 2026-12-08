@@ -3,7 +3,13 @@ class TestCategories:
         response = client.get("/api/categories")
         assert response.status_code == 200
         data = response.json()
-        assert {c["name"] for c in data} == {"Actuators", "Circuit Boards", "Controllers", "Power Supplies", "Sensors"}
+        assert {c["name"] for c in data} == {
+            "Actuators",
+            "Circuit Boards",
+            "Controllers",
+            "Power Supplies",
+            "Sensors",
+        }
         for c in data:
             assert c["color"].startswith("#")
             assert c["abc_class"] in {"A", "B", "C"}
@@ -37,7 +43,9 @@ class TestCategories:
         inventory = client.get("/api/inventory").json()
         insights = client.get("/api/categories/insights").json()
         assert sum(i["item_count"] for i in insights) == len(inventory)
-        assert sum(i["total_units"] for i in insights) == sum(x["quantity_on_hand"] for x in inventory)
+        assert sum(i["total_units"] for i in insights) == sum(
+            x["quantity_on_hand"] for x in inventory
+        )
 
     def test_insights_warehouse_filter(self, client):
         all_items = sum(i["item_count"] for i in client.get("/api/categories/insights").json())

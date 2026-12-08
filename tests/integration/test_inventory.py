@@ -1,7 +1,6 @@
 """
 Tests for inventory API endpoints.
 """
-import pytest
 
 
 class TestInventoryEndpoints:

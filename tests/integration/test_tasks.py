@@ -25,7 +25,9 @@ class TestTasks:
     def test_create_task_rejects_invalid_input(self, client):
         assert client.post("/api/tasks", json={**NEW_TASK, "title": "  "}).status_code == 400
         assert client.post("/api/tasks", json={**NEW_TASK, "priority": "urgent"}).status_code == 400
-        assert client.post("/api/tasks", json={**NEW_TASK, "dueDate": "15/11/2025"}).status_code == 400
+        assert (
+            client.post("/api/tasks", json={**NEW_TASK, "dueDate": "15/11/2025"}).status_code == 400
+        )
         assert client.post("/api/tasks", json={"title": "No date"}).status_code == 422
 
     def test_toggle_task(self, client):

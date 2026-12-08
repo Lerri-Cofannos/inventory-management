@@ -1,7 +1,6 @@
 """
 Tests for dashboard API endpoints.
 """
-import pytest
 
 
 class TestDashboardEndpoints:

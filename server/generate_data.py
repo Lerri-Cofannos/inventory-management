@@ -3,7 +3,12 @@ Script to generate sample data spread across all months of 2025
 """
 import json
 import random
-from datetime import datetime, timedelta
+from collections import defaultdict
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+MOSTLY_DELIVERED_LAST_MONTH = 8
+MIXED_STATUS_LAST_MONTH = 10
 
 # Product catalog
 products = [
@@ -11,7 +16,12 @@ products = [
     {"sku": "WDG-002", "name": "Industrial Widget Type B", "category": "Widgets", "price": 29.99},
     {"sku": "WDG-003", "name": "Industrial Widget Type C", "category": "Widgets", "price": 34.50},
     {"sku": "BRG-102", "name": "Steel Bearing Assembly", "category": "Components", "price": 89.50},
-    {"sku": "BRG-103", "name": "Ceramic Bearing Assembly", "category": "Components", "price": 125.00},
+    {
+        "sku": "BRG-103",
+        "name": "Ceramic Bearing Assembly",
+        "category": "Components",
+        "price": 125.00,
+    },
     {"sku": "GSK-203", "name": "High-Temperature Gasket", "category": "Components", "price": 12.75},
     {"sku": "GSK-204", "name": "Standard Gasket", "category": "Components", "price": 8.50},
     {"sku": "GSK-205", "name": "Heavy Duty Gasket", "category": "Components", "price": 15.99},
@@ -59,14 +69,14 @@ for month in range(1, 13):  # Jan to Dec
         order_date = f"2025-{month:02d}-{day:02d}T{hour:02d}:{minute:02d}:00"
 
         # Expected delivery 7-14 days later
-        order_datetime = datetime(2025, month, day, hour, minute)
+        order_datetime = datetime(2025, month, day, hour, minute, tzinfo=UTC)
         delivery_days = random.randint(7, 14)
         expected_delivery = order_datetime + timedelta(days=delivery_days)
 
         # Determine status based on date (earlier orders more likely to be delivered)
-        if month <= 8:
+        if month <= MOSTLY_DELIVERED_LAST_MONTH:
             status = random.choices(statuses, weights=[70, 20, 5, 5])[0]
-        elif month <= 10:
+        elif month <= MIXED_STATUS_LAST_MONTH:
             status = random.choices(statuses, weights=[40, 40, 15, 5])[0]
         else:
             status = random.choices(statuses, weights=[10, 30, 40, 20])[0]
@@ -109,7 +119,7 @@ for month in range(1, 13):  # Jan to Dec
             "total_value": round(total_value, 2)
         }
 
-        if status == "Delivered" and month <= 10:
+        if status == "Delivered":
             actual_delivery = order_datetime + timedelta(days=random.randint(6, delivery_days + 2))
             order["actual_delivery"] = actual_delivery.strftime("%Y-%m-%dT%H:%M:%S")
 
@@ -117,16 +127,15 @@ for month in range(1, 13):  # Jan to Dec
         order_id += 1
 
 # Save to file
-with open('data/orders.json', 'w') as f:
+with Path("data/orders.json").open("w") as f:
     json.dump(orders, f, indent=2)
 
 print(f"Generated {len(orders)} orders across 12 months of 2025")
 
 # Count orders per month
-from collections import defaultdict
 orders_per_month = defaultdict(int)
 for order in orders:
-    month = order['order_date'][5:7]
+    month = order["order_date"][5:7]
     orders_per_month[month] += 1
 
 print("\nOrders per month:")
