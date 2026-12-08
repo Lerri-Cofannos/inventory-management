@@ -1,0 +1,21 @@
+client/src/views/Spending.vue
+  s_15684394abe3ae::t_3562f573e19ab7 4-7,24-27,36-39,45-46,51,61-62,70,73-75,82,92-95,103,107-108,126,129-130,153-154,161,165-166,179-185,230-234,239-244,559-585,606-611
+client/src/components/CostDetailModal.vue
+  s_15684394abe3ae::t_bd1d219642a36e 8-14,104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "79d1c65e5a8e5539ebd190a38cfa2edb5c747911",
+  "prompts": {},
+  "sessions": {
+    "s_15684394abe3ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e48137c6-db14-416d-821f-50c94f5a6de2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
