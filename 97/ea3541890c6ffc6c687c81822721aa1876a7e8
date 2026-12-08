@@ -1,0 +1,33 @@
+.github/workflows/e2e.yml
+  s_39471955e2696a::t_39c052dc34c01c 1-54
+.gitignore
+  s_39471955e2696a::t_41bb3577c04e7a 56-60
+client/src/api.js
+  s_39471955e2696a::t_cc85458469176b 3
+tests/README.md
+  s_39471955e2696a::t_5d136d738bd2bc 162-174
+tests/e2e/.npmrc
+  s_39471955e2696a::t_edfd1271f93fd7 1
+tests/e2e/package.json
+  s_39471955e2696a::t_52713329eb61e2 1-13
+tests/e2e/playwright.config.js
+  s_39471955e2696a::t_7721f160131e06 1-44
+tests/e2e/specs/critical-path.spec.js
+  s_39471955e2696a::t_428e8414fbbd20 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "97ea3541890c6ffc6c687c81822721aa1876a7e8",
+  "prompts": {},
+  "sessions": {
+    "s_39471955e2696a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0e409b9a-9527-47c3-a0f5-249182864710",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
