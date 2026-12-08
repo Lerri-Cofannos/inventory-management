@@ -1,0 +1,19 @@
+tests/pyproject.toml
+  s_0e35a03c57a9af::t_48c517caf70d23 1-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "db94a3668a0109a2a66f6b621025182bc885164a",
+  "prompts": {},
+  "sessions": {
+    "s_0e35a03c57a9af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9d9b0ec4-1aab-423c-9d75-642aae77a501",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
