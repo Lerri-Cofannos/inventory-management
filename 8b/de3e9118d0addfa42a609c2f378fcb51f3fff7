@@ -1,0 +1,39 @@
+.claude/skills/frontend-design/SKILL.md
+  s_15684394abe3ae::t_7a5a7768f83170 2-3,6,8,11-93
+client/src/App.vue
+  s_15684394abe3ae::t_fc4ede4745d6f4 670-716
+client/src/components/ui/Tooltip.vue
+  s_15684394abe3ae::t_fc4ede4745d6f4 1-131
+client/src/locales/en.js
+  s_15684394abe3ae::t_fc4ede4745d6f4 583-589
+client/src/components/ui/InfoTip.vue
+  s_15684394abe3ae::t_fc4ede4745d6f4 1-49
+client/src/components/ui/FloatingTip.vue
+  s_15684394abe3ae::t_fc4ede4745d6f4 1-41
+client/src/composables/useDisclosure.js
+  s_15684394abe3ae::t_fc4ede4745d6f4 1-46
+client/src/locales/ja.js
+  s_15684394abe3ae::t_fc4ede4745d6f4 583-589
+client/src/components/ui/CollapsibleCard.vue
+  s_15684394abe3ae::t_fc4ede4745d6f4 1-116
+client/src/components/ui/ExpandToggle.vue
+  s_15684394abe3ae::t_fc4ede4745d6f4 1-66
+client/src/components/ui/TruncatedText.vue
+  s_15684394abe3ae::t_fc4ede4745d6f4 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8bde3e9118d0addfa42a609c2f378fcb51f3fff7",
+  "prompts": {},
+  "sessions": {
+    "s_15684394abe3ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e48137c6-db14-416d-821f-50c94f5a6de2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
