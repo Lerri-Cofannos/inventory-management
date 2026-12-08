@@ -1,0 +1,158 @@
+tests/e2e/specs/orders.spec.js
+  s_0e9096c6354251::t_81af026a8bb546 4-28
+  s_a90b6df48ca382::t_41fbab5452ca73 37-39
+  s_0e9096c6354251::t_82f81e58d132a1 1-3,29-36,40-74
+.claude/commands/test.md
+  s_0e9096c6354251::t_c587a665ae5a77 5,7-12,15-17
+tests/e2e/support/fixtures.js
+  s_0e9096c6354251::t_ce2471afb6faeb 8-21
+  s_0e9096c6354251::t_8dae284d190db9 1-7,22-87
+CLAUDE.md
+  s_0e9096c6354251::t_c9c8a8d2089d0f 66-74
+Makefile
+  s_0e9096c6354251::t_8dae284d190db9 1-35
+client/src/pure/dates.js
+  s_a90b6df48ca382::t_4ead6e5a81eeef 51,60,78,87
+tests/integration/test_orders.py
+  s_0e9096c6354251::t_bcc005c9cd082b 1-164
+tests/e2e/specs/backlog-purchase-order.spec.js
+  s_0e9096c6354251::t_81af026a8bb546 1-233
+scripts/check_purity.py
+  s_0e9096c6354251::t_8dae284d190db9 1-81,83-107
+  s_a90b6df48ca382::t_4ead6e5a81eeef 82
+client/src/components/TasksModal.vue
+  s_a90b6df48ca382::t_4ead6e5a81eeef 194,196,207
+.github/workflows/tests.yml
+  s_0e9096c6354251::t_6684f9f8a344e2 1-80
+tests/README.md
+  s_0e9096c6354251::t_f791b72182f4af 1,3,5-11,15-23,26,28,31-38,41,44-48,51,53-58,60,62,64-65,68,70,72-75,77,79,81-83
+tests/unit/client/dates.test.js
+  s_a90b6df48ca382::t_4ead6e5a81eeef 1-126
+server/data/orders.json
+  s_0e9096c6354251::t_5c38d4c30d1aac 2409-2410,2674-2675,2787-2788,2813-2814,2920,3058,5504-5505,5769-5770,5882-5883,5908-5909,6015,6153
+tests/e2e/specs/restocking.spec.js
+  s_0e9096c6354251::t_81af026a8bb546 1-160
+.githooks/pre-commit
+  s_34b9e5199f626a::t_25cadf7a31c3fd 1-51
+tests/e2e/specs/finance-reports.spec.js
+  s_0e9096c6354251::t_027d955a22a12b 5-106
+  s_0e9096c6354251::t_8b42dd9ed32e19 180-194
+  s_0e9096c6354251::t_226f2ca097f92b 4
+  s_0e9096c6354251::t_7257f4edff99ad 1-3,107-179,195-196
+tests/e2e/specs/inventory.spec.js
+  s_0e9096c6354251::t_81af026a8bb546 1-132
+.claude/skills/backend-api-test/SKILL.md
+  s_0e9096c6354251::t_f6cae9ba6968f0 3,12,15,285,409,412,415,418,421,424
+client/package.json
+  s_0e9096c6354251::t_6d2f9104e09e74 13-15,18,20,24,26-27
+client/vitest.config.js
+  s_0e9096c6354251::t_e3ea14fc217dc0 1-19
+server/CLAUDE.md
+  s_0e9096c6354251::t_332436f93659ab 38,284
+tests/TEST_SUMMARY.md
+  s_0e9096c6354251::t_fc2a70198d031d 100
+tests/e2e/playwright.config.js
+  s_0e9096c6354251::t_b9d92bff1ca8e1 36-37
+tests/e2e/specs/critical-path.spec.js
+  s_0e9096c6354251::t_0b671962fd13b4 1,3-10,19-23,27,31,33,38-41,49,51,56,58-60
+tests/e2e/specs/filters.spec.js
+  s_0e9096c6354251::t_79b39af8e0632f 1-230
+tests/e2e/specs/i18n.spec.js
+  s_0e9096c6354251::t_c503abad5734e8 1-89
+tests/e2e/specs/navigation.spec.js
+  s_0e9096c6354251::t_414d09c55e19ed 1-83
+tests/e2e/specs/pagination.spec.js
+  s_0e9096c6354251::t_b31f6526e2a097 1-110
+tests/e2e/specs/tasks.spec.js
+  s_0e9096c6354251::t_7b4c78aa7c2212 1-199
+tests/integration/test_api_contract.py
+  s_0e9096c6354251::t_50cb9d0ead69b7 1-215
+tests/integration/test_data_scenarios.py
+  s_34b9e5199f626a::t_70f7ba331b6241 1-291
+tests/integration/test_workflows.py
+  s_0e9096c6354251::t_a1d7ad30fa8c6d 1-321
+tests/pyproject.toml
+  s_0e9096c6354251::t_2a3ee623f2e825 17-33
+tests/unit/client/auth.test.js
+  s_0e9096c6354251::t_91b7fc1e0b34e8 1-34
+tests/unit/client/charts.test.js
+  s_0e9096c6354251::t_16472b62fc4620 1-94
+tests/unit/client/currency.test.js
+  s_0e9096c6354251::t_4cd2ac50c3e920 1-35
+tests/unit/client/demand.test.js
+  s_0e9096c6354251::t_4ba090b561b73e 1-33
+tests/unit/client/disclosure.test.js
+  s_0e9096c6354251::t_049eea3549d93a 1-21
+tests/unit/client/filters.test.js
+  s_0e9096c6354251::t_8088f0eb4db6ab 1-23
+tests/unit/client/forms.test.js
+  s_0e9096c6354251::t_0ebd898765d549 1-79
+tests/unit/client/i18n.test.js
+  s_0e9096c6354251::t_ff2992ea7c21a3 1-86
+tests/unit/client/inventory.test.js
+  s_0e9096c6354251::t_cb93ab974820bf 1-95
+tests/unit/client/labels.test.js
+  s_0e9096c6354251::t_8084353c252acb 1-76
+tests/unit/client/orders.test.js
+  s_0e9096c6354251::t_fdf9840d9cd7ad 1-162
+tests/unit/client/pagination.test.js
+  s_0e9096c6354251::t_eb6139424cbe68 1-31
+tests/unit/client/query.test.js
+  s_0e9096c6354251::t_755afb6354ad8c 1-43
+tests/unit/client/reports.test.js
+  s_0e9096c6354251::t_19a93a9405feff 1-100
+tests/unit/client/spending.test.js
+  s_0e9096c6354251::t_8b92fe23765cd2 1-112
+tests/unit/server/conftest.py
+  s_0e9096c6354251::t_ad9bbaed8e325f 1-6
+tests/unit/server/test_dashboard.py
+  s_0e9096c6354251::t_70934815a86ad3 1-42
+tests/unit/server/test_errors_validation.py
+  s_0e9096c6354251::t_b49f01ef6faea7 1-24
+tests/unit/server/test_filters.py
+  s_0e9096c6354251::t_62208e6429d2ac 1-121
+tests/unit/server/test_insights.py
+  s_0e9096c6354251::t_277eebb3915088 1-199
+tests/unit/server/test_pagination.py
+  s_0e9096c6354251::t_a11377681527c7 1-51
+tests/unit/server/test_purchasing.py
+  s_0e9096c6354251::t_bc76d60b1d4710 1-116
+tests/unit/server/test_reports.py
+  s_0e9096c6354251::t_5aae34d3f2aaf9 1-95
+tests/unit/server/test_restocking.py
+  s_0e9096c6354251::t_e70175be3c58b1 1-227
+tests/unit/server/test_tasks.py
+  s_0e9096c6354251::t_237aff0f52d323 1-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1d513a0730579a8d09f1bfae1097695b70999162",
+  "prompts": {},
+  "sessions": {
+    "s_0e9096c6354251": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "12db8bae-55ac-4962-bb27-6c8775e85570",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    },
+    "s_34b9e5199f626a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "56853f26-ac9b-42e8-966e-d72af1f8c923",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    },
+    "s_a90b6df48ca382": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eaf314ad-f779-4974-b1a3-c4063f58ff3d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
