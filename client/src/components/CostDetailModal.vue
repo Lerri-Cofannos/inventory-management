@@ -4,8 +4,8 @@
       <div v-if="isOpen && costData" class="modal-overlay" @click="close">
         <div class="modal-container" @click.stop>
           <div class="modal-header">
-            <h3 class="modal-title">{{ costData.month }} Cost Breakdown</h3>
-            <button class="close-button" @click="close">
+            <h3 class="modal-title">{{ t('costDetail.title', { month: monthLabel }) }}</h3>
+            <button class="close-button" :aria-label="t('costDetail.close')" @click="close">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
               </svg>
@@ -15,8 +15,8 @@
           <div class="modal-body">
             <div class="cost-summary">
               <div class="summary-card total">
-                <div class="summary-label">Total Costs</div>
-                <div class="summary-value">{{ currencySymbol }}{{ totalCosts.toLocaleString() }}</div>
+                <div class="summary-label">{{ t('finance.totalCosts') }}</div>
+                <div class="summary-value">{{ formatAmount(totalCosts) }}</div>
               </div>
             </div>
 
@@ -30,11 +30,11 @@
                     </svg>
                   </div>
                   <div class="cost-info">
-                    <div class="cost-name">Procurement</div>
-                    <div class="cost-amount">{{ currencySymbol }}{{ costData.procurement.toLocaleString() }}</div>
+                    <div class="cost-name">{{ t('finance.monthlyCostFlow.procurement') }}</div>
+                    <div class="cost-amount">{{ formatAmount(costData.procurement) }}</div>
                   </div>
                 </div>
-                <div class="cost-percentage">{{ getProcurementPercentage() }}% of total</div>
+                <div class="cost-percentage">{{ t('costDetail.percentOfTotal', { percent: percentOfTotal(costData.procurement) }) }}</div>
               </div>
 
               <div class="cost-item operational">
@@ -46,11 +46,11 @@
                     </svg>
                   </div>
                   <div class="cost-info">
-                    <div class="cost-name">Operational</div>
-                    <div class="cost-amount">{{ currencySymbol }}{{ costData.operational.toLocaleString() }}</div>
+                    <div class="cost-name">{{ t('finance.monthlyCostFlow.operational') }}</div>
+                    <div class="cost-amount">{{ formatAmount(costData.operational) }}</div>
                   </div>
                 </div>
-                <div class="cost-percentage">{{ getOperationalPercentage() }}% of total</div>
+                <div class="cost-percentage">{{ t('costDetail.percentOfTotal', { percent: percentOfTotal(costData.operational) }) }}</div>
               </div>
 
               <div class="cost-item labor">
@@ -62,11 +62,11 @@
                     </svg>
                   </div>
                   <div class="cost-info">
-                    <div class="cost-name">Labor</div>
-                    <div class="cost-amount">{{ currencySymbol }}{{ costData.labor.toLocaleString() }}</div>
+                    <div class="cost-name">{{ t('finance.monthlyCostFlow.labor') }}</div>
+                    <div class="cost-amount">{{ formatAmount(costData.labor) }}</div>
                   </div>
                 </div>
-                <div class="cost-percentage">{{ getLaborPercentage() }}% of total</div>
+                <div class="cost-percentage">{{ t('costDetail.percentOfTotal', { percent: percentOfTotal(costData.labor) }) }}</div>
               </div>
 
               <div class="cost-item overhead">
@@ -77,17 +77,17 @@
                     </svg>
                   </div>
                   <div class="cost-info">
-                    <div class="cost-name">Overhead</div>
-                    <div class="cost-amount">{{ currencySymbol }}{{ costData.overhead.toLocaleString() }}</div>
+                    <div class="cost-name">{{ t('finance.monthlyCostFlow.overhead') }}</div>
+                    <div class="cost-amount">{{ formatAmount(costData.overhead) }}</div>
                   </div>
                 </div>
-                <div class="cost-percentage">{{ getOverheadPercentage() }}% of total</div>
+                <div class="cost-percentage">{{ t('costDetail.percentOfTotal', { percent: percentOfTotal(costData.overhead) }) }}</div>
               </div>
             </div>
           </div>
 
           <div class="modal-footer">
-            <button class="btn-secondary" @click="close">Close</button>
+            <button class="btn-secondary" @click="close">{{ t('costDetail.close') }}</button>
           </div>
         </div>
       </div>
@@ -98,12 +98,9 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrency } from '../utils/currency'
 
-const { currentCurrency } = useI18n()
-
-const currencySymbol = computed(() => {
-  return currentCurrency.value === 'JPY' ? '¥' : '$'
-})
+const { t, currentCurrency } = useI18n()
 
 const props = defineProps({
   isOpen: {
@@ -124,24 +121,16 @@ const totalCosts = computed(() => {
          props.costData.labor + props.costData.overhead
 })
 
-const getProcurementPercentage = () => {
-  if (!props.costData || totalCosts.value === 0) return 0
-  return ((props.costData.procurement / totalCosts.value) * 100).toFixed(1)
-}
+const monthLabel = computed(() => {
+  if (!props.costData) return ''
+  return t(`months.${props.costData.month.toLowerCase()}`)
+})
 
-const getOperationalPercentage = () => {
-  if (!props.costData || totalCosts.value === 0) return 0
-  return ((props.costData.operational / totalCosts.value) * 100).toFixed(1)
-}
+const formatAmount = (value) => formatCurrency(value, currentCurrency.value)
 
-const getLaborPercentage = () => {
-  if (!props.costData || totalCosts.value === 0) return 0
-  return ((props.costData.labor / totalCosts.value) * 100).toFixed(1)
-}
-
-const getOverheadPercentage = () => {
-  if (!props.costData || totalCosts.value === 0) return 0
-  return ((props.costData.overhead / totalCosts.value) * 100).toFixed(1)
+const percentOfTotal = (value) => {
+  if (!props.costData || totalCosts.value === 0) return '0.0'
+  return ((value / totalCosts.value) * 100).toFixed(1)
 }
 
 const close = () => {
