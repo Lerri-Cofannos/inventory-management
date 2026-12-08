@@ -26,6 +26,7 @@
               @click="searchQuery = ''"
               class="clear-search"
               :title="t('inventory.clearSearch')"
+              :aria-label="t('inventory.clearSearch')"
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
@@ -60,14 +61,17 @@
                 <td>{{ translateCategory(item.category) }}</td>
                 <td><strong>{{ item.quantity_on_hand }}</strong></td>
                 <td>{{ item.reorder_point }}</td>
-                <td>{{ currencySymbol }}{{ item.unit_cost.toFixed(2) }}</td>
-                <td><strong>{{ currencySymbol }}{{ (item.quantity_on_hand * item.unit_cost).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}</strong></td>
+                <td>{{ formatMoney(item.unit_cost) }}</td>
+                <td><strong>{{ formatMoney(item.quantity_on_hand * item.unit_cost) }}</strong></td>
                 <td>{{ translateWarehouse(item.location) }}</td>
                 <td>
                   <span :class="['badge', getStockStatusClass(item)]">
                     {{ getStockStatus(item) }}
                   </span>
                 </td>
+              </tr>
+              <tr v-if="filteredItems.length === 0">
+                <td colspan="9" class="empty-state">{{ t('inventory.noItems') }}</td>
               </tr>
             </tbody>
           </table>
@@ -88,6 +92,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrencyWithDecimals } from '../utils/currency'
 import InventoryDetailModal from '../components/InventoryDetailModal.vue'
 
 export default {
@@ -98,9 +103,7 @@ export default {
   setup() {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
 
-    const currencySymbol = computed(() => {
-      return currentCurrency.value === 'JPY' ? '¥' : '$'
-    })
+    const formatMoney = (amount) => formatCurrencyWithDecimals(amount, currentCurrency.value, 2)
 
     const loading = ref(true)
     const error = ref(null)
@@ -136,7 +139,9 @@ export default {
       if (searchQuery.value.trim()) {
         const query = searchQuery.value.toLowerCase().trim()
         filtered = filtered.filter(item =>
-          item.name.toLowerCase().includes(query)
+          item.name.toLowerCase().includes(query) ||
+          translateProductName(item.name).toLowerCase().includes(query) ||
+          item.sku.toLowerCase().includes(query)
         )
       }
 
@@ -152,6 +157,7 @@ export default {
     const loadInventory = async () => {
       try {
         loading.value = true
+        error.value = null
         const filters = getCurrentFilters()
         // Inventory doesn't support month/status filters, only warehouse and category
         items.value = await api.getInventory({
@@ -159,7 +165,7 @@ export default {
           category: filters.category
         })
       } catch (err) {
-        error.value = 'Failed to load inventory: ' + err.message
+        error.value = t('inventory.loadError', { detail: err.message })
       } finally {
         loading.value = false
       }
@@ -175,15 +181,9 @@ export default {
       return t(`status.${key}`)
     }
 
-    const getStockStatusClass = (item) => {
-      if (item.quantity_on_hand <= item.reorder_point) {
-        return 'danger'
-      } else if (item.quantity_on_hand <= item.reorder_point * 1.5) {
-        return 'warning'
-      } else {
-        return 'success'
-      }
-    }
+    const STATUS_CLASS = { 'lowStock': 'danger', 'adequate': 'warning', 'inStock': 'success' }
+
+    const getStockStatusClass = (item) => STATUS_CLASS[getStockStatusKey(item)]
 
     const translateCategory = (category) => {
       const categoryMap = {
@@ -216,7 +216,7 @@ export default {
       showItemModal,
       selectedItem,
       showItemDetail,
-      currencySymbol,
+      formatMoney,
       translateProductName,
       translateWarehouse
     }
@@ -335,5 +335,11 @@ export default {
 
 .clickable-row:hover {
   background: color-mix(in srgb, var(--accent) 8%, var(--surface)) !important;
+}
+
+.empty-state {
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--text-muted);
 }
 </style>
