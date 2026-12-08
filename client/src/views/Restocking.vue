@@ -1,14 +1,14 @@
 <template>
   <div class="restocking">
     <div class="page-header">
-      <h2>Restocking</h2>
-      <p>Choose a budget to get recommended purchases and place a restocking order</p>
+      <h2>{{ t('restockingPage.title') }}</h2>
+      <p>{{ t('restockingPage.description') }}</p>
     </div>
 
     <div class="card budget-card">
       <div class="budget-row">
-        <label for="budget-slider" class="budget-label">Budget</label>
-        <span class="budget-value">{{ formatCurrency(budget) }}</span>
+        <label for="budget-slider" class="budget-label">{{ t('restockingPage.budget') }}</label>
+        <span class="budget-value">{{ formatMoney(budget) }}</span>
       </div>
       <input
         id="budget-slider"
@@ -20,65 +20,65 @@
         class="budget-slider"
       />
       <div class="budget-scale">
-        <span>$0</span>
-        <span>$500,000</span>
+        <span>{{ formatMoney(0) }}</span>
+        <span>{{ formatMoney(500000) }}</span>
       </div>
     </div>
 
     <div v-if="confirmation" class="confirmation">
-      <strong>Order {{ confirmation.order_number }} placed.</strong>
-      Expected delivery: {{ formatDate(confirmation.expected_delivery) }}.
-      <router-link to="/orders">View submitted orders</router-link>
+      <strong>{{ t('restockingPage.confirmation.placed', { orderNumber: confirmation.order_number }) }}</strong>
+      {{ t('restockingPage.confirmation.expectedDelivery', { date: formatDate(confirmation.expected_delivery) }) }}
+      <router-link to="/orders">{{ t('restockingPage.confirmation.viewOrders') }}</router-link>
     </div>
     <div v-if="error" class="error">{{ error }}</div>
 
     <div class="stats-grid">
       <div class="stat-card info">
-        <div class="stat-label">Budget</div>
-        <div class="stat-value">{{ formatCurrency(recommendation.budget) }}</div>
+        <div class="stat-label">{{ t('restockingPage.stats.budget') }}</div>
+        <div class="stat-value">{{ formatMoney(recommendation.budget) }}</div>
       </div>
       <div class="stat-card warning">
-        <div class="stat-label">Total Cost</div>
-        <div class="stat-value">{{ formatCurrency(recommendation.total_cost) }}</div>
+        <div class="stat-label">{{ t('restockingPage.stats.totalCost') }}</div>
+        <div class="stat-value">{{ formatMoney(recommendation.total_cost) }}</div>
       </div>
       <div class="stat-card success">
-        <div class="stat-label">Remaining</div>
-        <div class="stat-value">{{ formatCurrency(recommendation.remaining_budget) }}</div>
+        <div class="stat-label">{{ t('restockingPage.stats.remaining') }}</div>
+        <div class="stat-value">{{ formatMoney(recommendation.remaining_budget) }}</div>
       </div>
     </div>
 
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">Recommended Items ({{ recommendation.items.length }})</h3>
+        <h3 class="card-title">{{ t('restockingPage.recommendedItems', { count: recommendation.items.length }) }}</h3>
         <button class="place-order-btn" :disabled="!canSubmit" @click="placeOrder">
-          {{ submitting ? 'Placing Order...' : 'Place Order' }}
+          {{ submitting ? t('restockingPage.placingOrder') : t('restockingPage.placeOrder') }}
         </button>
       </div>
-      <div v-if="loading" class="loading">Loading recommendations...</div>
+      <div v-if="loading" class="loading">{{ t('restockingPage.loadingRecommendations') }}</div>
       <div v-else-if="recommendation.items.length === 0" class="loading">
-        No items recommended for this budget.
+        {{ t('restockingPage.noItems') }}
       </div>
       <div v-else class="table-container">
         <table>
           <thead>
             <tr>
-              <th>SKU</th>
-              <th>Name</th>
-              <th>Category</th>
-              <th class="num">Quantity</th>
-              <th class="num">Unit Cost</th>
-              <th class="num">Line Total</th>
-              <th class="num">Lead Time (days)</th>
+              <th>{{ t('restockingPage.table.sku') }}</th>
+              <th>{{ t('restockingPage.table.name') }}</th>
+              <th>{{ t('restockingPage.table.category') }}</th>
+              <th class="num">{{ t('restockingPage.table.quantity') }}</th>
+              <th class="num">{{ t('restockingPage.table.unitCost') }}</th>
+              <th class="num">{{ t('restockingPage.table.lineTotal') }}</th>
+              <th class="num">{{ t('restockingPage.table.leadTime') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="item in recommendation.items" :key="item.item_sku">
               <td><strong>{{ item.item_sku }}</strong></td>
-              <td>{{ item.item_name }}</td>
-              <td>{{ item.category }}</td>
+              <td>{{ translateProductName(item.item_name) }}</td>
+              <td>{{ translateCategory(item.category) }}</td>
               <td class="num">{{ item.quantity.toLocaleString() }}</td>
-              <td class="num">{{ formatCurrency(item.unit_cost) }}</td>
-              <td class="num"><strong>{{ formatCurrency(item.total_cost) }}</strong></td>
+              <td class="num">{{ formatMoney(item.unit_cost) }}</td>
+              <td class="num"><strong>{{ formatMoney(item.total_cost) }}</strong></td>
               <td class="num">{{ item.lead_time_days }}</td>
             </tr>
           </tbody>
@@ -91,6 +91,10 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '../api'
+import { useI18n } from '../composables/useI18n'
+import { formatCurrency } from '../utils/currency'
+
+const { t, currentCurrency, currentLocale, translateProductName } = useI18n()
 
 const budget = ref(25000)
 const recommendation = ref({ budget: 25000, total_cost: 0, remaining_budget: 25000, items: [] })
@@ -102,18 +106,32 @@ const confirmation = ref(null)
 let debounceTimer = null
 let requestId = 0
 
-const canSubmit = computed(() => recommendation.value.items.length > 0 && !submitting.value && !loading.value)
+const canSubmit = computed(() => recommendation.value.items.length > 0 && !submitting.value && !loading.value && !confirmation.value)
 
-const formatCurrency = (value) => {
+const categoryKeys = {
+  'Circuit Boards': 'circuitBoards',
+  'Sensors': 'sensors',
+  'Actuators': 'actuators',
+  'Controllers': 'controllers',
+  'Power Supplies': 'powerSupplies'
+}
+
+const translateCategory = (category) => {
+  const key = categoryKeys[category]
+  return key ? t(`categories.${key}`) : category
+}
+
+const formatMoney = (value) => {
   const num = Number(value)
   if (isNaN(num)) return '-'
-  return num.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+  return formatCurrency(num, currentCurrency.value)
 }
 
 const formatDate = (dateString) => {
   const date = new Date(`${dateString}T00:00:00`)
   if (isNaN(date.getTime())) return '-'
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
+  return date.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 const loadRecommendations = async () => {
@@ -126,7 +144,7 @@ const loadRecommendations = async () => {
     recommendation.value = data
   } catch (err) {
     if (current !== requestId) return
-    error.value = 'Failed to load recommendations: ' + (err.response?.data?.detail || err.message)
+    error.value = t('restockingPage.errors.loadRecommendations', { detail: err.response?.data?.detail || err.message })
   } finally {
     if (current === requestId) loading.value = false
   }
@@ -147,7 +165,7 @@ const placeOrder = async () => {
     })
   } catch (err) {
     const detail = err.response?.data?.detail
-    error.value = 'Failed to place order: ' + (typeof detail === 'string' ? detail : err.message)
+    error.value = t('restockingPage.errors.placeOrder', { detail: typeof detail === 'string' ? detail : err.message })
   } finally {
     submitting.value = false
   }

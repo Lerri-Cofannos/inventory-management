@@ -54,21 +54,24 @@
                       {{ t('orders.itemsCount', { count: order.items.length }) }}
                     </summary>
                     <div class="items-dropdown">
-                      <div v-for="(item, idx) in order.items" :key="idx" class="item-entry">
+                      <div v-for="item in order.items" :key="item.sku" class="item-entry">
                         <span class="item-name">{{ translateProductName(item.name) }}</span>
-                        <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ currencySymbol }}{{ item.unit_price }}</span>
+                        <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ formatMoney(item.unit_price) }}</span>
                       </div>
                     </div>
                   </details>
                 </td>
                 <td class="col-status">
                   <span :class="['badge', getOrderStatusClass(order.status)]">
-                    {{ t(`status.${order.status.toLowerCase()}`) }}
+                    {{ getStatusLabel(order.status) }}
                   </span>
                 </td>
                 <td class="col-date">{{ formatDate(order.order_date) }}</td>
                 <td class="col-date">{{ formatDate(order.expected_delivery) }}</td>
-                <td class="col-value"><strong>{{ currencySymbol }}{{ order.total_value.toLocaleString() }}</strong></td>
+                <td class="col-value"><strong>{{ formatMoney(order.total_value) }}</strong></td>
+              </tr>
+              <tr v-if="orders.length === 0">
+                <td colspan="7" class="empty-state">{{ t('orders.noMatches') }}</td>
               </tr>
             </tbody>
           </table>
@@ -77,21 +80,21 @@
 
       <div class="card submitted-orders">
         <div class="card-header">
-          <h3 class="card-title">Submitted Orders ({{ restockOrders.length }})</h3>
+          <h3 class="card-title">{{ t('orders.submitted.title') }} ({{ restockOrders.length }})</h3>
         </div>
         <div v-if="restockError" class="error">{{ restockError }}</div>
-        <div v-else-if="restockOrders.length === 0" class="loading">No submitted restocking orders yet.</div>
+        <div v-else-if="restockOrders.length === 0" class="loading">{{ t('orders.submitted.empty') }}</div>
         <div v-else class="table-container">
           <table>
             <thead>
               <tr>
-                <th>Order Number</th>
-                <th>Submitted</th>
-                <th>Items</th>
-                <th>Total Cost</th>
-                <th>Lead Time (days)</th>
-                <th>Expected Delivery</th>
-                <th>Status</th>
+                <th>{{ t('orders.submitted.orderNumber') }}</th>
+                <th>{{ t('orders.submitted.submitted') }}</th>
+                <th>{{ t('orders.submitted.items') }}</th>
+                <th>{{ t('orders.submitted.totalCost') }}</th>
+                <th>{{ t('orders.submitted.leadTime') }}</th>
+                <th>{{ t('orders.submitted.expectedDelivery') }}</th>
+                <th>{{ t('orders.submitted.status') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -99,10 +102,10 @@
                 <td><strong>{{ order.order_number }}</strong></td>
                 <td>{{ formatDate(order.submitted_date) }}</td>
                 <td>{{ order.items.length }}</td>
-                <td><strong>{{ currencySymbol }}{{ order.total_cost.toLocaleString() }}</strong></td>
+                <td><strong>{{ formatMoney(order.total_cost) }}</strong></td>
                 <td>{{ order.lead_time_days }}</td>
                 <td>{{ formatDate(order.expected_delivery) }}</td>
-                <td><span class="badge info">{{ order.status }}</span></td>
+                <td><span class="badge info">{{ t('orders.submitted.badge') }}</span></td>
               </tr>
             </tbody>
           </table>
@@ -113,19 +116,19 @@
 </template>
 
 <script>
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrencyWithDecimals } from '../utils/currency'
 
 export default {
   name: 'Orders',
   setup() {
     const { t, currentCurrency, translateProductName, translateCustomerName } = useI18n()
 
-    const currencySymbol = computed(() => {
-      return currentCurrency.value === 'JPY' ? '¥' : '$'
-    })
+    const formatMoney = (amount) => formatCurrencyWithDecimals(amount, currentCurrency.value, 2)
+
     const loading = ref(true)
     const error = ref(null)
     const orders = ref([])
@@ -144,6 +147,7 @@ export default {
     const loadOrders = async () => {
       try {
         loading.value = true
+        error.value = null
         const filters = getCurrentFilters()
         const fetchedOrders = await api.getOrders(filters)
 
@@ -154,7 +158,7 @@ export default {
           return dateA - dateB
         })
       } catch (err) {
-        error.value = 'Failed to load orders: ' + err.message
+        error.value = t('orders.loadError', { detail: err.message })
       } finally {
         loading.value = false
       }
@@ -179,10 +183,18 @@ export default {
       return statusMap[status] || 'info'
     }
 
+    const getStatusLabel = (status) => {
+      const key = `status.${status.toLowerCase()}`
+      const label = t(key)
+      return label === key ? status : label
+    }
+
     const formatDate = (dateString) => {
       const { currentLocale } = useI18n()
       const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      const date = new Date(dateString)
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(dateString)
+        ? new Date(`${dateString}T00:00:00`)
+        : new Date(dateString)
       if (!dateString || isNaN(date.getTime())) return '-'
       return date.toLocaleDateString(locale, {
         year: 'numeric',
@@ -196,7 +208,7 @@ export default {
         restockError.value = null
         restockOrders.value = await api.getRestockOrders()
       } catch (err) {
-        restockError.value = 'Failed to load submitted orders: ' + err.message
+        restockError.value = t('orders.submitted.loadError', { detail: err.message })
       }
     }
 
@@ -214,8 +226,9 @@ export default {
       restockError,
       getOrdersByStatus,
       getOrderStatusClass,
+      getStatusLabel,
       formatDate,
-      currencySymbol,
+      formatMoney,
       translateProductName,
       translateCustomerName
     }
@@ -330,5 +343,11 @@ export default {
 }
 .submitted-orders {
   margin-top: 1.5rem;
+}
+
+.empty-state {
+  text-align: center;
+  padding: var(--space-8);
+  color: var(--text-muted);
 }
 </style>
