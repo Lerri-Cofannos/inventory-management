@@ -58,7 +58,9 @@
               >
                 <td><strong>{{ item.sku }}</strong></td>
                 <td>{{ translateProductName(item.name) }}</td>
-                <td>{{ translateCategory(item.category) }}</td>
+                <td>
+                  <span class="category-pill" :style="categoryPillStyle(item.category)">{{ translateCategory(item.category) }}</span>
+                </td>
                 <td><strong>{{ item.quantity_on_hand }}</strong></td>
                 <td>{{ item.reorder_point }}</td>
                 <td>{{ formatMoney(item.unit_cost) }}</td>
@@ -109,6 +111,7 @@ export default {
     const error = ref(null)
     const items = ref([])
     const searchQuery = ref('')
+    const categoryColors = ref({})
 
     // Modal state
     const showItemModal = ref(false)
@@ -201,7 +204,29 @@ export default {
       showItemModal.value = true
     }
 
-    onMounted(loadInventory)
+    const categoryPillStyle = (name) => {
+      const color = categoryColors.value[name]
+      if (!color) return {}
+      return {
+        color,
+        background: `color-mix(in srgb, ${color} 12%, transparent)`,
+        borderColor: `color-mix(in srgb, ${color} 35%, transparent)`
+      }
+    }
+
+    const loadCategories = async () => {
+      try {
+        const list = await api.getCategories()
+        categoryColors.value = Object.fromEntries(list.map(c => [c.name, c.color]))
+      } catch (err) {
+        console.error('Failed to load categories:', err)
+      }
+    }
+
+    onMounted(() => {
+      loadInventory()
+      loadCategories()
+    })
 
     return {
       t,
@@ -213,6 +238,7 @@ export default {
       getStockStatus,
       getStockStatusClass,
       translateCategory,
+      categoryPillStyle,
       showItemModal,
       selectedItem,
       showItemDetail,
@@ -341,5 +367,15 @@ export default {
   padding: var(--space-8);
   text-align: center;
   color: var(--text-muted);
+}
+
+.category-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 </style>

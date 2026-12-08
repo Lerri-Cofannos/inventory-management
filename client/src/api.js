@@ -17,6 +17,24 @@ export const api = {
     return response.data
   },
 
+  async getCategories() {
+    const response = await axios.get(`${API_BASE_URL}/categories`)
+    return response.data
+  },
+
+  async getCategoryInsights(filters = {}) {
+    const params = new URLSearchParams()
+    if (filters.warehouse && filters.warehouse !== 'all') params.append('warehouse', filters.warehouse)
+
+    const response = await axios.get(`${API_BASE_URL}/categories/insights?${params.toString()}`)
+    return response.data
+  },
+
+  async getCategory(id) {
+    const response = await axios.get(`${API_BASE_URL}/categories/${encodeURIComponent(id)}`)
+    return response.data
+  },
+
   async getOrders(filters = {}) {
     const params = new URLSearchParams()
     if (filters.warehouse && filters.warehouse !== 'all') params.append('warehouse', filters.warehouse)

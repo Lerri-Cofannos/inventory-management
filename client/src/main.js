@@ -9,12 +9,14 @@ import Spending from './views/Spending.vue'
 import Reports from './views/Reports.vue'
 import Restocking from './views/Restocking.vue'
 import Backlog from './views/Backlog.vue'
+import Categories from './views/Categories.vue'
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: Dashboard },
     { path: '/inventory', component: Inventory },
+    { path: '/categories', component: Categories },
     { path: '/orders', component: Orders },
     { path: '/demand', component: Demand },
     { path: '/spending', component: Spending },

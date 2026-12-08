@@ -33,6 +33,8 @@ Use the Task tool with these specialized subagents for appropriate tasks:
 - `GET /api/dashboard/summary` - All filters
 - `GET /api/demand`, `/api/backlog` - No filters
 - `GET /api/spending/*` - Summary, monthly, categories, transactions
+- `GET /api/categories`, `/api/categories/{id}` - Category master data (`server/data/categories.json`)
+- `GET /api/categories/insights` - Per-category health score and recommendations; filter: warehouse
 
 ## Common Issues
 1. Use unique keys in v-for (not `index`) - use `sku`, `month`, etc.

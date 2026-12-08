@@ -8,6 +8,7 @@ export default {
     demandForecast: 'Demand Forecast',
     restocking: 'Restocking',
     reports: 'Reports',
+    categories: 'Categories',
     expandSidebar: 'Expand sidebar',
     collapseSidebar: 'Collapse sidebar',
     companyName: 'Catalyst Components',
@@ -81,6 +82,44 @@ export default {
   },
 
   // Inventory
+  categoriesPage: {
+    title: 'Categories',
+    description: 'Category health, stock and revenue performance',
+    loadError: 'Failed to load categories: {detail}',
+    totalStockValue: 'Total Stock Value',
+    avgHealth: 'Avg Health Score',
+    criticalCategories: 'Critical Categories',
+    items: 'Items',
+    units: 'Units',
+    stockValue: 'Stock Value',
+    revenue: 'Revenue',
+    forecastGrowth: 'Forecast Growth',
+    leadTime: 'Lead Time',
+    days: '{n} days',
+    health: 'Health',
+    healthStatus: {
+      healthy: 'Healthy',
+      watch: 'Watch',
+      critical: 'Critical'
+    },
+    abcClass: 'Class {cls}',
+    recommendations: 'Recommendations',
+    noRecommendations: 'No recommendations',
+    lowStockSkus: 'Low Stock SKUs',
+    noLowStock: 'No low stock SKUs',
+    preferredSupplier: 'Preferred Supplier',
+    safetyStock: 'Safety Stock',
+    targetMargin: 'Target Margin',
+    coverage: 'Stock Coverage',
+    trend: {
+      increasing: 'Increasing',
+      stable: 'Stable',
+      decreasing: 'Decreasing'
+    },
+    chartTitle: 'Stock Value vs Revenue by Category',
+    noData: 'No category data available'
+  },
+
   inventory: {
     loadError: 'Failed to load inventory: {detail}',
     title: 'Inventory',

@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
 from datetime import datetime, timedelta
 from pydantic import BaseModel
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
+from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, categories
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -324,13 +324,7 @@ def get_monthly_trends(
     result.sort(key=lambda x: x['month'])
     return result
 
-CATEGORY_LEAD_TIME_DAYS = {
-    'Actuators': 10,
-    'Circuit Boards': 14,
-    'Controllers': 21,
-    'Power Supplies': 12,
-    'Sensors': 7,
-}
+CATEGORY_LEAD_TIME_DAYS = {c['name']: c['lead_time_days'] for c in categories}
 DEFAULT_LEAD_TIME_DAYS = 14
 TREND_PRIORITY = {'increasing': 0, 'stable': 1, 'decreasing': 2}
 
@@ -563,3 +557,100 @@ def get_purchase_order(backlog_item_id: str):
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=8001, reload=True, reload_includes=["*.py", "*.json"])
+
+class Category(BaseModel):
+    id: str
+    name: str
+    description: str
+    color: str
+    lead_time_days: int
+    safety_stock_days: int
+    target_margin_pct: float
+    storage_requirements: List[str]
+    handling_class: str
+    abc_class: str
+    preferred_supplier: str
+
+class CategoryInsight(BaseModel):
+    category: Category
+    item_count: int
+    total_units: int
+    stock_value: float
+    low_stock_count: int
+    low_stock_skus: List[str]
+    order_count: int
+    revenue: float
+    forecast_growth_pct: float
+    demand_trend: str
+    stock_coverage_ratio: float
+    health_score: int
+    health_status: str
+    recommendations: List[str]
+
+def build_category_insight(category: dict, warehouse: Optional[str]) -> dict:
+    items = apply_filters(inventory_items, warehouse, category['name'])
+    cat_orders = apply_filters(orders, warehouse, category['name'])
+    forecasts = [f for f in demand_forecasts if f.get('category') == category['name']]
+
+    total_units = sum(i['quantity_on_hand'] for i in items)
+    total_reorder = sum(i['reorder_point'] for i in items)
+    low_stock = [i['sku'] for i in items if i['quantity_on_hand'] <= i['reorder_point']]
+    current = sum(f['current_demand'] for f in forecasts)
+    forecasted = sum(f['forecasted_demand'] for f in forecasts)
+    growth = round((forecasted - current) / current * 100, 1) if current else 0.0
+    trend = 'increasing' if growth > 5 else 'decreasing' if growth < -5 else 'stable'
+    coverage = round(total_units / total_reorder, 2) if total_reorder else 0.0
+
+    coverage_score = min(coverage / 2, 1) * 50
+    low_stock_score = (1 - len(low_stock) / len(items)) * 30 if items else 0
+    pressure_score = 20 - min(max(growth, 0) * (category['lead_time_days'] / 14) / 5, 20)
+    score = int(round(coverage_score + low_stock_score + pressure_score))
+    status = 'healthy' if score >= 75 else 'watch' if score >= 50 else 'critical'
+
+    recommendations = []
+    if low_stock:
+        recommendations.append(f"Reorder {len(low_stock)} SKU(s) at or below reorder point from {category['preferred_supplier']}")
+    if trend == 'increasing' and category['lead_time_days'] >= 14:
+        recommendations.append(f"Demand up {growth}% with {category['lead_time_days']}-day lead time: raise safety stock above {category['safety_stock_days']} days")
+    elif trend == 'increasing':
+        recommendations.append(f"Demand up {growth}%: monitor weekly")
+    if coverage > 3:
+        recommendations.append("Overstocked: pause replenishment and free up working capital")
+    if trend == 'decreasing':
+        recommendations.append(f"Demand down {abs(growth)}%: reduce next purchase order")
+    if not recommendations:
+        recommendations.append("Stock levels balanced, no action needed")
+
+    return {
+        'category': category,
+        'item_count': len(items),
+        'total_units': total_units,
+        'stock_value': round(sum(i['quantity_on_hand'] * i['unit_cost'] for i in items), 2),
+        'low_stock_count': len(low_stock),
+        'low_stock_skus': low_stock,
+        'order_count': len(cat_orders),
+        'revenue': round(sum(o['total_value'] for o in cat_orders), 2),
+        'forecast_growth_pct': growth,
+        'demand_trend': trend,
+        'stock_coverage_ratio': coverage,
+        'health_score': score,
+        'health_status': status,
+        'recommendations': recommendations,
+    }
+
+@app.get("/api/categories", response_model=List[Category])
+def get_categories():
+    return categories
+
+@app.get("/api/categories/insights", response_model=List[CategoryInsight])
+def get_category_insights(warehouse: Optional[str] = None):
+    insights = [build_category_insight(c, warehouse) for c in categories]
+    insights.sort(key=lambda i: i['health_score'])
+    return insights
+
+@app.get("/api/categories/{category_id}", response_model=Category)
+def get_category(category_id: str):
+    category = next((c for c in categories if c['id'] == category_id), None)
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+    return category

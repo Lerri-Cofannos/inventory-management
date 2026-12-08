@@ -35,11 +35,7 @@
           <label>{{ t('filters.category') }}</label>
           <select v-model="selectedCategory" class="filter-select">
             <option value="all">{{ t('filters.all') }}</option>
-            <option value="circuit boards">{{ t('categories.circuitBoards') }}</option>
-            <option value="sensors">{{ t('categories.sensors') }}</option>
-            <option value="actuators">{{ t('categories.actuators') }}</option>
-            <option value="controllers">{{ t('categories.controllers') }}</option>
-            <option value="power supplies">{{ t('categories.powerSupplies') }}</option>
+            <option v-for="cat in categoryOptions" :key="cat.id" :value="cat.name">{{ translateCategory(cat.name) }}</option>
           </select>
         </div>
 
@@ -71,6 +67,8 @@
 </template>
 
 <script>
+import { ref, onMounted } from 'vue'
+import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 
@@ -88,8 +86,31 @@ export default {
 
     const { t } = useI18n()
 
+    const categoryOptions = ref([])
+
+    const translateCategory = (name) => {
+      const map = {
+        'Circuit Boards': t('categories.circuitBoards'),
+        'Sensors': t('categories.sensors'),
+        'Actuators': t('categories.actuators'),
+        'Controllers': t('categories.controllers'),
+        'Power Supplies': t('categories.powerSupplies')
+      }
+      return map[name] || name
+    }
+
+    onMounted(async () => {
+      try {
+        categoryOptions.value = await api.getCategories()
+      } catch (err) {
+        console.error('Failed to load categories:', err)
+      }
+    })
+
     return {
       t,
+      categoryOptions,
+      translateCategory,
       selectedPeriod,
       selectedLocation,
       selectedCategory,

@@ -8,6 +8,7 @@ export default {
     demandForecast: '需要予測',
     restocking: '補充',
     reports: 'レポート',
+    categories: 'カテゴリ',
     expandSidebar: 'サイドバーを展開',
     collapseSidebar: 'サイドバーを折りたたむ',
     companyName: '触媒コンポーネンツ',
@@ -81,6 +82,44 @@ export default {
   },
 
   // Inventory
+  categoriesPage: {
+    title: 'カテゴリ',
+    description: 'カテゴリ別の健全性、在庫、収益',
+    loadError: 'カテゴリの読み込みに失敗しました: {detail}',
+    totalStockValue: '在庫総額',
+    avgHealth: '平均健全性スコア',
+    criticalCategories: '要注意カテゴリ',
+    items: '品目数',
+    units: '数量',
+    stockValue: '在庫金額',
+    revenue: '収益',
+    forecastGrowth: '予測成長率',
+    leadTime: 'リードタイム',
+    days: '{n}日',
+    health: '健全性',
+    healthStatus: {
+      healthy: '良好',
+      watch: '注意',
+      critical: '危険'
+    },
+    abcClass: '{cls}クラス',
+    recommendations: '推奨事項',
+    noRecommendations: '推奨事項なし',
+    lowStockSkus: '在庫不足SKU',
+    noLowStock: '在庫不足SKUなし',
+    preferredSupplier: '優先サプライヤー',
+    safetyStock: '安全在庫',
+    targetMargin: '目標利益率',
+    coverage: '在庫カバー率',
+    trend: {
+      increasing: '増加',
+      stable: '安定',
+      decreasing: '減少'
+    },
+    chartTitle: 'カテゴリ別 在庫金額と収益の比較',
+    noData: 'カテゴリデータがありません'
+  },
+
   inventory: {
     loadError: '在庫の読み込みに失敗しました: {detail}',
     title: '在庫',

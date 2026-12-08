@@ -16,6 +16,10 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
           <span class="nav-label">{{ t('nav.inventory') }}</span>
         </router-link>
+        <router-link to="/categories" :class="{ active: $route.path === '/categories' }" :title="collapsed ? t('nav.categories') : null">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9h8a1 1 0 0 1 1 1v8l-9 9-9-9z"/><circle cx="16" cy="8" r="1.5"/></svg>
+          <span class="nav-label">{{ t('nav.categories') }}</span>
+        </router-link>
         <router-link to="/orders" :class="{ active: $route.path === '/orders' }" :title="collapsed ? t('nav.orders') : null">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
           <span class="nav-label">{{ t('nav.orders') }}</span>
