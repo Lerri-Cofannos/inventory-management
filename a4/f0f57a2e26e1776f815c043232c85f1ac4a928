@@ -1,0 +1,45 @@
+server/main.py
+  s_2ac52244b88cc2::t_03a66d79c2b3e2 560-656
+  s_2ac52244b88cc2::t_3e859bda463059 6,327
+client/src/App.vue
+  s_2ac52244b88cc2::t_1738c3f60a6363 19-22
+CLAUDE.md
+  s_2ac52244b88cc2::t_08ce53efe702c8 36-37
+server/mock_data.py
+  s_2ac52244b88cc2::t_3e859bda463059 35-37
+tests/backend/test_categories.py
+  s_2ac52244b88cc2::t_ba2d2cbce8ee0a 1-51
+server/data/categories.json
+  s_2ac52244b88cc2::t_3e859bda463059 1-7
+client/src/locales/ja.js
+  s_2ac52244b88cc2::t_1738c3f60a6363 11,85-122
+client/src/views/Categories.vue
+  s_2ac52244b88cc2::t_4cf2be53548699 1-312
+client/src/components/FilterBar.vue
+  s_2ac52244b88cc2::t_1738c3f60a6363 38,70-71,89-109,112-113
+client/src/views/Inventory.vue
+  s_2ac52244b88cc2::t_1738c3f60a6363 61-63,114,207-229,241,371-379
+  s_2ac52244b88cc2::t_05f101eed5952d 380
+client/src/api.js
+  s_2ac52244b88cc2::t_1738c3f60a6363 20-37
+client/src/locales/en.js
+  s_2ac52244b88cc2::t_1738c3f60a6363 11,85-122
+client/src/main.js
+  s_2ac52244b88cc2::t_1738c3f60a6363 12,19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a4f0f57a2e26e1776f815c043232c85f1ac4a928",
+  "prompts": {},
+  "sessions": {
+    "s_2ac52244b88cc2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ccc3f403-9aea-46a6-b4cb-802227312d78",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
