@@ -1,8 +1,10 @@
 <template>
   <div class="spending">
     <div class="page-header">
-      <h2>{{ t('finance.title') }}</h2>
-      <p>{{ t('finance.description') }}</p>
+      <div class="title-with-info">
+        <h2>{{ t('finance.title') }}</h2>
+        <InfoTip :text="t('finance.description')" />
+      </div>
     </div>
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
@@ -19,9 +21,11 @@
           </div>
         </div>
         <div class="stat-card cost-card">
-          <div class="stat-label">{{ t('finance.totalCosts') }}</div>
+          <div class="stat-label title-with-info">
+            {{ t('finance.totalCosts') }}
+            <InfoTip :text="t('finance.costBreakdown')" />
+          </div>
           <div class="stat-value">{{ formatCurrency(totalCosts) }}</div>
-          <div class="stat-meta">{{ t('finance.costBreakdown') }}</div>
         </div>
         <div class="stat-card profit-card">
           <div class="stat-label">{{ t('finance.netProfit') }}</div>
@@ -29,21 +33,22 @@
           <div class="stat-meta">{{ profitMargin }}% {{ t('finance.margin') }}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">{{ t('finance.avgOrderValue') }}</div>
+          <div class="stat-label title-with-info">
+            {{ t('finance.avgOrderValue') }}
+            <InfoTip :text="t('finance.perOrderRevenue')" />
+          </div>
           <div class="stat-value">{{ formatCurrency(revenueMetrics.avgOrderValue) }}</div>
-          <div class="stat-meta">{{ t('finance.perOrderRevenue') }}</div>
         </div>
       </div>
 
       <!-- Monthly Revenue vs Cost Chart -->
-      <div class="card chart-card">
-        <div class="card-header">
-          <h3 class="card-title">{{ t('finance.revenueVsCosts.title') }}</h3>
+      <CollapsibleCard id="finance.revenueVsCosts" class="chart-card" :title="t('finance.revenueVsCosts.title')">
+        <template #actions>
           <div class="chart-legend">
             <span class="legend-item"><span class="legend-dot revenue-color"></span>{{ t('finance.revenueVsCosts.revenue') }}</span>
             <span class="legend-item"><span class="legend-dot cost-color"></span>{{ t('finance.revenueVsCosts.costs') }}</span>
           </div>
-        </div>
+        </template>
         <div class="chart-container">
           <div class="bar-chart">
             <div class="y-axis">
@@ -53,8 +58,8 @@
               <div v-for="month in monthlyRevenue" :key="month.month" class="bar-group-revenue">
                 <div class="bar-plot">
                   <div class="revenue-bars">
-                    <div class="revenue-bar" :style="{ height: getRevenueBarHeight(month.revenue) + '%' }" :title="tooltip(t('finance.revenueVsCosts.revenue'), month.revenue)"></div>
-                    <div class="cost-bar" :style="{ height: getRevenueBarHeight(month.costs) + '%' }" :title="tooltip(t('finance.revenueVsCosts.costs'), month.costs)"></div>
+                    <div class="revenue-bar" :style="{ height: getRevenueBarHeight(month.revenue) + '%' }" @mouseenter="showTip($event, tooltip(t('finance.revenueVsCosts.revenue'), month.revenue))" @mousemove="moveTip" @mouseleave="hideTip"></div>
+                    <div class="cost-bar" :style="{ height: getRevenueBarHeight(month.costs) + '%' }" @mouseenter="showTip($event, tooltip(t('finance.revenueVsCosts.costs'), month.costs))" @mousemove="moveTip" @mouseleave="hideTip"></div>
                   </div>
                 </div>
                 <span class="bar-label">{{ translateMonth(month.month) }}</span>
@@ -62,19 +67,19 @@
             </div>
           </div>
         </div>
-      </div>
+      </CollapsibleCard>
 
       <!-- Monthly Cost Flow Chart -->
-      <div class="card chart-card">
-        <div class="card-header">
-          <h3 class="card-title">{{ t('finance.monthlyCostFlow.title') }}</h3>
+      <CollapsibleCard id="finance.monthlyCostFlow" class="chart-card" :title="t('finance.monthlyCostFlow.title')" :default-open="false">
+        <template #summary>{{ costFlowSummary }}</template>
+        <template #actions>
           <div class="chart-legend">
             <span class="legend-item"><span class="legend-dot procurement"></span>{{ t('finance.monthlyCostFlow.procurement') }}</span>
             <span class="legend-item"><span class="legend-dot operational"></span>{{ t('finance.monthlyCostFlow.operational') }}</span>
             <span class="legend-item"><span class="legend-dot labor"></span>{{ t('finance.monthlyCostFlow.labor') }}</span>
             <span class="legend-item"><span class="legend-dot overhead"></span>{{ t('finance.monthlyCostFlow.overhead') }}</span>
           </div>
-        </div>
+        </template>
         <div class="chart-container">
           <div class="bar-chart">
             <div class="y-axis">
@@ -84,10 +89,10 @@
               <div v-for="month in monthlySpending" :key="month.month" class="bar-group">
                 <div class="bar-plot">
                   <div class="stacked-bar" @click="showCostDetail(month)">
-                    <div class="bar-segment procurement" :style="{ height: getBarHeight(month.procurement) + '%' }" :title="tooltip(t('finance.monthlyCostFlow.procurement'), month.procurement)"></div>
-                    <div class="bar-segment operational" :style="{ height: getBarHeight(month.operational) + '%' }" :title="tooltip(t('finance.monthlyCostFlow.operational'), month.operational)"></div>
-                    <div class="bar-segment labor" :style="{ height: getBarHeight(month.labor) + '%' }" :title="tooltip(t('finance.monthlyCostFlow.labor'), month.labor)"></div>
-                    <div class="bar-segment overhead" :style="{ height: getBarHeight(month.overhead) + '%' }" :title="tooltip(t('finance.monthlyCostFlow.overhead'), month.overhead)"></div>
+                    <div class="bar-segment procurement" :style="{ height: getBarHeight(month.procurement) + '%' }" @mouseenter="showTip($event, tooltip(t('finance.monthlyCostFlow.procurement'), month.procurement))" @mousemove="moveTip" @mouseleave="hideTip"></div>
+                    <div class="bar-segment operational" :style="{ height: getBarHeight(month.operational) + '%' }" @mouseenter="showTip($event, tooltip(t('finance.monthlyCostFlow.operational'), month.operational))" @mousemove="moveTip" @mouseleave="hideTip"></div>
+                    <div class="bar-segment labor" :style="{ height: getBarHeight(month.labor) + '%' }" @mouseenter="showTip($event, tooltip(t('finance.monthlyCostFlow.labor'), month.labor))" @mousemove="moveTip" @mouseleave="hideTip"></div>
+                    <div class="bar-segment overhead" :style="{ height: getBarHeight(month.overhead) + '%' }" @mouseenter="showTip($event, tooltip(t('finance.monthlyCostFlow.overhead'), month.overhead))" @mousemove="moveTip" @mouseleave="hideTip"></div>
                   </div>
                 </div>
                 <span class="bar-label">{{ translateMonth(month.month) }}</span>
@@ -95,14 +100,12 @@
             </div>
           </div>
         </div>
-      </div>
+      </CollapsibleCard>
 
       <div class="two-column-grid">
         <!-- Category Spending Breakdown -->
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('finance.categorySpending.title') }}</h3>
-          </div>
+        <CollapsibleCard id="finance.categorySpending" :title="t('finance.categorySpending.title')" :default-open="false">
+          <template #summary>{{ categorySummary }}</template>
           <div class="category-list">
             <div v-for="category in categorySpending" :key="category.category" class="category-item">
               <div class="category-info">
@@ -120,13 +123,11 @@
               </div>
             </div>
           </div>
-        </div>
+        </CollapsibleCard>
 
         <!-- Recent Transactions -->
-        <div class="card transactions-card">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('finance.transactions.title') }}</h3>
-          </div>
+        <CollapsibleCard id="finance.transactions" class="transactions-card" :title="t('finance.transactions.title')" :default-open="false">
+          <template #summary>{{ t('finance.transactions.summary', { count: recentTransactions.length }) }}</template>
           <div class="transactions-table-container">
             <table class="transactions-table">
               <thead>
@@ -149,17 +150,19 @@
                   @click="handleTransactionClick(transaction)"
                 >
                   <td class="transaction-id">{{ transaction.id.toString().padStart(3, '0') }}</td>
-                  <td class="transaction-description">{{ transaction.description }}</td>
-                  <td class="transaction-vendor">{{ transaction.vendor }}</td>
+                  <td class="transaction-description"><TruncatedText :text="transaction.description" max-width="180px" /></td>
+                  <td class="transaction-vendor"><TruncatedText :text="transaction.vendor" max-width="140px" /></td>
                   <td class="transaction-date">{{ formatDateShort(transaction.date) }}</td>
                   <td class="transaction-amount text-right">{{ formatCurrency(transaction.amount) }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </CollapsibleCard>
       </div>
     </div>
+
+    <FloatingTip :visible="tip.visible" :x="tip.x" :y="tip.y">{{ tip.text }}</FloatingTip>
 
     <CostDetailModal
       :is-open="showCostModal"
@@ -173,11 +176,13 @@
           <div class="modal-container" @click.stop>
             <div class="modal-header">
               <h3 class="modal-title">{{ t('finance.transactions.detailTitle') }}</h3>
-              <button class="close-button" :aria-label="t('costDetail.close')" @click="closeTransactionDetail">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                  <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-              </button>
+              <Tooltip :text="t('costDetail.close')">
+                <button class="close-button" :aria-label="t('costDetail.close')" @click="closeTransactionDetail">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                    <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </Tooltip>
             </div>
 
             <div class="modal-body">
@@ -222,11 +227,21 @@ import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrency as formatCurrencyUtil, formatCurrencyWithDecimals, convertAmount } from '../utils/currency'
 import CostDetailModal from '../components/CostDetailModal.vue'
+import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
+import Tooltip from '../components/ui/Tooltip.vue'
+import InfoTip from '../components/ui/InfoTip.vue'
+import TruncatedText from '../components/ui/TruncatedText.vue'
+import FloatingTip from '../components/ui/FloatingTip.vue'
 
 export default {
   name: 'Spending',
   components: {
-    CostDetailModal
+    CostDetailModal,
+    CollapsibleCard,
+    Tooltip,
+    InfoTip,
+    TruncatedText,
+    FloatingTip
   },
   setup() {
     const { t, currentCurrency } = useI18n()
@@ -541,6 +556,33 @@ export default {
       showCostModal.value = true
     }
 
+    const tip = ref({ visible: false, x: 0, y: 0, text: '' })
+
+    const showTip = (event, text) => {
+      tip.value = { visible: true, x: event.clientX, y: event.clientY, text }
+    }
+
+    const moveTip = (event) => {
+      if (!tip.value.visible) return
+      tip.value = { ...tip.value, x: event.clientX, y: event.clientY }
+    }
+
+    const hideTip = () => {
+      tip.value = { ...tip.value, visible: false }
+    }
+
+    const costFlowSummary = computed(() => {
+      if (monthlySpending.value.length === 0) return ''
+      const peak = monthlySpending.value.reduce((best, m) => getStackedTotal(m) > getStackedTotal(best) ? m : best)
+      return t('finance.monthlyCostFlow.summary', { month: translateMonth(peak.month), amount: formatCurrency(getStackedTotal(peak)) })
+    })
+
+    const categorySummary = computed(() => {
+      if (categorySpending.value.length === 0) return ''
+      const top = categorySpending.value.reduce((best, c) => c.amount > best.amount ? c : best)
+      return t('finance.categorySpending.summary', { category: translateCategory(top.category), amount: formatCurrency(top.amount) })
+    })
+
     onMounted(loadData)
 
     return {
@@ -561,6 +603,12 @@ export default {
       formatCurrencyDetail,
       formatCompact,
       tooltip,
+      tip,
+      showTip,
+      moveTip,
+      hideTip,
+      costFlowSummary,
+      categorySummary,
       getBarHeight,
       getRevenueBarHeight,
       formatDateShort,
