@@ -47,6 +47,10 @@ watch(isOpen, (open) => {
 </template>
 
 <style scoped>
+.card {
+  min-width: 0;
+}
+
 .card-header {
   justify-content: flex-start;
   gap: var(--space-2);
