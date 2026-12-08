@@ -1,8 +1,10 @@
 <template>
   <div class="backlog">
     <div class="page-header">
-      <h2>{{ t('backlog.title') }}</h2>
-      <p>{{ t('backlog.subtitle') }}</p>
+      <div class="title-with-info">
+        <h2>{{ t('backlog.title') }}</h2>
+        <InfoTip :text="t('backlog.subtitle')" />
+      </div>
     </div>
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
@@ -27,54 +29,75 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">{{ t('backlog.itemsTitle') }}</h3>
-        </div>
+      <CollapsibleCard id="backlog.items" :title="t('backlog.itemsTitle')">
         <div v-if="backlogItems.length === 0" class="backlog-empty">
           <p class="backlog-empty-text">{{ t('backlog.noItems') }}</p>
         </div>
         <div v-else class="table-container">
-          <table>
+          <table class="backlog-table">
             <thead>
               <tr>
                 <th>{{ t('dashboard.inventoryShortages.orderId') }}</th>
-                <th>{{ t('dashboard.inventoryShortages.sku') }}</th>
                 <th>{{ t('dashboard.inventoryShortages.itemName') }}</th>
-                <th>{{ t('dashboard.inventoryShortages.quantityNeeded') }}</th>
-                <th>{{ t('dashboard.inventoryShortages.quantityAvailable') }}</th>
-                <th>{{ t('dashboard.inventoryShortages.shortage') }}</th>
-                <th>{{ t('dashboard.inventoryShortages.daysDelayed') }}</th>
+                <th>
+                  <Tooltip :text="t('backlog.shortageTip')">
+                    <span class="has-tip" tabindex="0">{{ t('dashboard.inventoryShortages.shortage') }}</span>
+                  </Tooltip>
+                </th>
                 <th>{{ t('dashboard.inventoryShortages.priority') }}</th>
+                <th class="col-toggle"><span class="visually-hidden">{{ t('common.details') }}</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="item in backlogItems" :key="item.id">
-                <td><strong>{{ item.order_id }}</strong></td>
-                <td><strong>{{ item.item_sku }}</strong></td>
-                <td>{{ translateProductName(item.item_name) }}</td>
-                <td>{{ item.quantity_needed }}</td>
-                <td>{{ item.quantity_available }}</td>
-                <td>
-                  <span class="badge danger">
-                    {{ item.quantity_needed - item.quantity_available }} {{ t('dashboard.inventoryShortages.unitsShort') }}
-                  </span>
-                </td>
-                <td>
-                  <span :style="{ color: item.days_delayed > 7 ? '#ef4444' : '#f59e0b' }">
-                    {{ item.days_delayed }} {{ t('dashboard.inventoryShortages.days') }}
-                  </span>
-                </td>
-                <td>
-                  <span :class="['badge', item.priority]">
-                    {{ translatePriority(item.priority) }}
-                  </span>
-                </td>
-              </tr>
+              <template v-for="item in backlogItems" :key="item.id">
+                <tr>
+                  <td><strong>{{ item.order_id }}</strong></td>
+                  <td><TruncatedText :text="translateProductName(item.item_name)" max-width="320px" /></td>
+                  <td>
+                    <span class="badge danger">
+                      {{ item.quantity_needed - item.quantity_available }} {{ t('dashboard.inventoryShortages.unitsShort') }}
+                    </span>
+                  </td>
+                  <td>
+                    <span :class="['badge', item.priority]">
+                      {{ translatePriority(item.priority) }}
+                    </span>
+                  </td>
+                  <td class="col-toggle">
+                    <ExpandToggle :expanded="isExpanded(item.id)" @toggle="toggleRow(item.id)" />
+                  </td>
+                </tr>
+                <tr v-if="isExpanded(item.id)" class="row-detail">
+                  <td colspan="5">
+                    <dl class="detail-grid">
+                      <div>
+                        <dt><Tooltip :text="t('backlog.skuTip')"><span class="has-tip" tabindex="0">{{ t('dashboard.inventoryShortages.sku') }}</span></Tooltip></dt>
+                        <dd><strong>{{ item.item_sku }}</strong></dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('dashboard.inventoryShortages.quantityNeeded') }}</dt>
+                        <dd>{{ item.quantity_needed }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('dashboard.inventoryShortages.quantityAvailable') }}</dt>
+                        <dd>{{ item.quantity_available }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('dashboard.inventoryShortages.daysDelayed') }}</dt>
+                        <dd>
+                          <span :style="{ color: item.days_delayed > 7 ? '#ef4444' : '#f59e0b' }">
+                            {{ item.days_delayed }} {{ t('dashboard.inventoryShortages.days') }}
+                          </span>
+                        </dd>
+                      </div>
+                    </dl>
+                  </td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
-      </div>
+      </CollapsibleCard>
     </div>
   </div>
 </template>
@@ -83,14 +106,22 @@
 import { ref, onMounted } from 'vue'
 import { api } from '../api'
 import { useI18n } from '../composables/useI18n'
+import { useExpandableRows } from '../composables/useDisclosure'
+import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
+import ExpandToggle from '../components/ui/ExpandToggle.vue'
+import InfoTip from '../components/ui/InfoTip.vue'
+import Tooltip from '../components/ui/Tooltip.vue'
+import TruncatedText from '../components/ui/TruncatedText.vue'
 
 export default {
   name: 'Backlog',
+  components: { CollapsibleCard, ExpandToggle, InfoTip, Tooltip, TruncatedText },
   setup() {
     const { t, translateProductName } = useI18n()
     const loading = ref(true)
     const error = ref(null)
     const backlogItems = ref([])
+    const { isExpanded, toggle: toggleRow } = useExpandableRows()
 
     const translatePriority = (priority) => {
       const priorityMap = {
@@ -127,6 +158,8 @@ export default {
       loading,
       error,
       backlogItems,
+      isExpanded,
+      toggleRow,
       getBacklogByPriority,
       translateProductName,
       translatePriority
@@ -136,6 +169,11 @@ export default {
 </script>
 
 <style scoped>
+.col-toggle {
+  width: 56px;
+  text-align: right;
+}
+
 .backlog-empty {
   padding: 3rem;
   text-align: center;

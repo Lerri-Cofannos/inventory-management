@@ -1,8 +1,10 @@
 <template>
   <div class="orders">
     <div class="page-header">
-      <h2>{{ t('orders.title') }}</h2>
-      <p>{{ t('orders.description') }}</p>
+      <div class="title-with-info">
+        <h2>{{ t('orders.title') }}</h2>
+        <InfoTip :text="t('orders.description')" />
+      </div>
     </div>
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
@@ -27,103 +29,141 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">{{ t('orders.allOrders') }} ({{ orders.length }})</h3>
-        </div>
+      <CollapsibleCard id="orders.all" :title="`${t('orders.allOrders')} (${orders.length})`">
         <div class="table-container">
           <table class="orders-table">
             <thead>
               <tr>
                 <th class="col-order-number">{{ t('orders.table.orderNumber') }}</th>
                 <th class="col-customer">{{ t('orders.table.customer') }}</th>
-                <th class="col-items">{{ t('orders.table.items') }}</th>
                 <th class="col-status">{{ t('orders.table.status') }}</th>
-                <th class="col-date">{{ t('orders.table.orderDate') }}</th>
-                <th class="col-date">{{ t('orders.table.expectedDelivery') }}</th>
                 <th class="col-value">{{ t('orders.table.totalValue') }}</th>
+                <th class="col-toggle"><span class="visually-hidden">{{ t('common.details') }}</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="order in orders" :key="order.id">
-                <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
-                <td class="col-customer">{{ translateCustomerName(order.customer) }}</td>
-                <td class="col-items">
-                  <details class="items-details">
-                    <summary class="items-summary">
-                      {{ t('orders.itemsCount', { count: order.items.length }) }}
-                    </summary>
-                    <div class="items-dropdown">
-                      <div v-for="item in order.items" :key="item.sku" class="item-entry">
-                        <span class="item-name">{{ translateProductName(item.name) }}</span>
-                        <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ formatMoney(item.unit_price) }}</span>
+              <template v-for="order in orders" :key="order.id">
+                <tr>
+                  <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
+                  <td class="col-customer"><TruncatedText :text="translateCustomerName(order.customer)" max-width="100%" /></td>
+                  <td class="col-status">
+                    <span :class="['badge', getOrderStatusClass(order.status)]">
+                      {{ getStatusLabel(order.status) }}
+                    </span>
+                  </td>
+                  <td class="col-value"><strong>{{ formatMoney(order.total_value) }}</strong></td>
+                  <td class="col-toggle">
+                    <ExpandToggle :expanded="isExpanded(order.id)" @toggle="toggleRow(order.id)" />
+                  </td>
+                </tr>
+                <tr v-if="isExpanded(order.id)" class="row-detail">
+                  <td colspan="5">
+                    <dl class="detail-grid">
+                      <div>
+                        <dt>{{ t('orders.table.orderDate') }}</dt>
+                        <dd>{{ formatDate(order.order_date) }}</dd>
                       </div>
-                    </div>
-                  </details>
-                </td>
-                <td class="col-status">
-                  <span :class="['badge', getOrderStatusClass(order.status)]">
-                    {{ getStatusLabel(order.status) }}
-                  </span>
-                </td>
-                <td class="col-date">{{ formatDate(order.order_date) }}</td>
-                <td class="col-date">{{ formatDate(order.expected_delivery) }}</td>
-                <td class="col-value"><strong>{{ formatMoney(order.total_value) }}</strong></td>
-              </tr>
+                      <div>
+                        <dt>{{ t('orders.table.expectedDelivery') }}</dt>
+                        <dd>{{ formatDate(order.expected_delivery) }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('orders.table.items') }}</dt>
+                        <dd>
+                          <div v-for="item in order.items" :key="item.sku" class="item-entry">
+                            <span class="item-name">{{ translateProductName(item.name) }}</span>
+                            <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ formatMoney(item.unit_price) }}</span>
+                          </div>
+                        </dd>
+                      </div>
+                    </dl>
+                  </td>
+                </tr>
+              </template>
               <tr v-if="orders.length === 0">
-                <td colspan="7" class="empty-state">{{ t('orders.noMatches') }}</td>
+                <td colspan="5" class="empty-state">{{ t('orders.noMatches') }}</td>
               </tr>
             </tbody>
           </table>
         </div>
-      </div>
+      </CollapsibleCard>
 
-      <div class="card submitted-orders">
-        <div class="card-header">
-          <h3 class="card-title">{{ t('orders.submitted.title') }} ({{ restockOrders.length }})</h3>
-        </div>
+      <CollapsibleCard
+        id="orders.submitted"
+        class="submitted-orders"
+        :title="`${t('orders.submitted.title')} (${restockOrders.length})`"
+        :default-open="false"
+      >
+        <template v-if="restockOrders.length > 0" #summary>
+          {{ t('orders.submitted.summary', { cost: formatMoney(restockTotalCost) }) }}
+        </template>
         <div v-if="restockError" class="error">{{ restockError }}</div>
         <div v-else-if="restockOrders.length === 0" class="loading">{{ t('orders.submitted.empty') }}</div>
         <div v-else class="table-container">
-          <table>
+          <table class="restock-table">
             <thead>
               <tr>
                 <th>{{ t('orders.submitted.orderNumber') }}</th>
                 <th>{{ t('orders.submitted.submitted') }}</th>
-                <th>{{ t('orders.submitted.items') }}</th>
                 <th>{{ t('orders.submitted.totalCost') }}</th>
-                <th>{{ t('orders.submitted.leadTime') }}</th>
-                <th>{{ t('orders.submitted.expectedDelivery') }}</th>
                 <th>{{ t('orders.submitted.status') }}</th>
+                <th class="col-toggle"><span class="visually-hidden">{{ t('common.details') }}</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="order in restockOrders" :key="order.id">
-                <td><strong>{{ order.order_number }}</strong></td>
-                <td>{{ formatDate(order.submitted_date) }}</td>
-                <td>{{ order.items.length }}</td>
-                <td><strong>{{ formatMoney(order.total_cost) }}</strong></td>
-                <td>{{ order.lead_time_days }}</td>
-                <td>{{ formatDate(order.expected_delivery) }}</td>
-                <td><span class="badge info">{{ t('orders.submitted.badge') }}</span></td>
-              </tr>
+              <template v-for="order in restockOrders" :key="order.id">
+                <tr>
+                  <td><strong>{{ order.order_number }}</strong></td>
+                  <td>{{ formatDate(order.submitted_date) }}</td>
+                  <td><strong>{{ formatMoney(order.total_cost) }}</strong></td>
+                  <td><span class="badge info">{{ t('orders.submitted.badge') }}</span></td>
+                  <td class="col-toggle">
+                    <ExpandToggle :expanded="isRestockExpanded(order.id)" @toggle="toggleRestockRow(order.id)" />
+                  </td>
+                </tr>
+                <tr v-if="isRestockExpanded(order.id)" class="row-detail">
+                  <td colspan="5">
+                    <dl class="detail-grid">
+                      <div>
+                        <dt>{{ t('orders.submitted.items') }}</dt>
+                        <dd>{{ order.items.length }}</dd>
+                      </div>
+                      <div>
+                        <dt><Tooltip :text="t('orders.submitted.leadTimeTip')"><span class="has-tip" tabindex="0">{{ t('orders.submitted.leadTime') }}</span></Tooltip></dt>
+                        <dd>{{ order.lead_time_days }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('orders.submitted.expectedDelivery') }}</dt>
+                        <dd>{{ formatDate(order.expected_delivery) }}</dd>
+                      </div>
+                    </dl>
+                  </td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
-      </div>
+      </CollapsibleCard>
     </div>
   </div>
 </template>
 
 <script>
-import { ref, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { useExpandableRows } from '../composables/useDisclosure'
+import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
+import ExpandToggle from '../components/ui/ExpandToggle.vue'
+import InfoTip from '../components/ui/InfoTip.vue'
+import Tooltip from '../components/ui/Tooltip.vue'
+import TruncatedText from '../components/ui/TruncatedText.vue'
 import { formatCurrencyWithDecimals } from '../utils/currency'
 
 export default {
   name: 'Orders',
+  components: { CollapsibleCard, ExpandToggle, InfoTip, Tooltip, TruncatedText },
   setup() {
     const { t, currentCurrency, translateProductName, translateCustomerName } = useI18n()
 
@@ -134,6 +174,9 @@ export default {
     const orders = ref([])
     const restockOrders = ref([])
     const restockError = ref(null)
+    const { isExpanded, toggle: toggleRow } = useExpandableRows()
+    const { isExpanded: isRestockExpanded, toggle: toggleRestockRow } = useExpandableRows()
+    const restockTotalCost = computed(() => restockOrders.value.reduce((sum, o) => sum + (o.total_cost || 0), 0))
 
     // Use shared filters
     const {
@@ -224,6 +267,11 @@ export default {
       orders,
       restockOrders,
       restockError,
+      restockTotalCost,
+      isExpanded,
+      toggleRow,
+      isRestockExpanded,
+      toggleRestockRow,
       getOrdersByStatus,
       getOrderStatusClass,
       getStatusLabel,
@@ -245,78 +293,20 @@ export default {
 
 /* Column widths */
 .col-order-number {
-  width: 130px;
-}
-
-.col-customer {
-  width: 180px;
-}
-
-.col-items {
-  width: 200px;
+  width: 140px;
 }
 
 .col-status {
-  width: 130px;
-}
-
-.col-date {
   width: 140px;
 }
 
 .col-value {
-  width: 120px;
+  width: 140px;
 }
 
-/* Items details styling */
-.items-details {
-  position: relative;
-}
-
-.items-summary {
-  cursor: pointer;
-  color: var(--accent);
-  font-weight: 500;
-  list-style: none;
-  user-select: none;
-  display: inline-block;
-}
-
-.items-summary::-webkit-details-marker {
-  display: none;
-}
-
-.items-summary::before {
-  content: '▶';
-  display: inline-block;
-  margin-right: 0.375rem;
-  font-size: 0.75rem;
-  transition: transform 0.2s;
-}
-
-.items-details[open] .items-summary::before {
-  transform: rotate(90deg);
-}
-
-.items-summary:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-/* Dropdown container */
-.items-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  margin-top: var(--space-2);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  padding: var(--space-3);
-  z-index: 10;
-  min-width: 300px;
-  max-width: 400px;
+.col-toggle {
+  width: 56px;
+  text-align: right;
 }
 
 .item-entry {
