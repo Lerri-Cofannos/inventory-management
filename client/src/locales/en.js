@@ -7,12 +7,16 @@ export default {
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
     restocking: 'Restocking',
+    reports: 'Reports',
+    expandSidebar: 'Expand sidebar',
+    collapseSidebar: 'Collapse sidebar',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
 
   // Dashboard
   dashboard: {
+    loadError: 'Failed to load dashboard data: {detail}',
     title: 'Overview',
     kpi: {
       title: 'Key Performance Indicators',
@@ -56,7 +60,10 @@ export default {
       daysDelayed: 'Days Delayed',
       priority: 'Priority',
       unitsShort: 'units short',
-      days: 'days'
+      days: 'days',
+      actions: 'Actions',
+      createPO: 'Create PO',
+      viewPO: 'View PO'
     },
     topProducts: {
       title: 'Top Products by Revenue',
@@ -75,12 +82,14 @@ export default {
 
   // Inventory
   inventory: {
+    loadError: 'Failed to load inventory: {detail}',
     title: 'Inventory',
     description: 'Track and manage all inventory items',
     stockLevels: 'Stock Levels',
     skus: 'SKUs',
-    searchPlaceholder: 'Search by item name...',
+    searchPlaceholder: 'Search by item name or SKU...',
     clearSearch: 'Clear search',
+    noItems: 'No items match your search or filters.',
     totalItems: 'Total Items',
     totalValue: 'Total Value',
     lowStockItems: 'Low Stock Items',
@@ -102,6 +111,27 @@ export default {
     }
   },
 
+  // Inventory detail modal
+  inventoryDetail: {
+    title: 'Inventory Item Details',
+    sku: 'SKU',
+    close: 'Close',
+    closeDialog: 'Close dialog',
+    quantityOnHand: 'Quantity on Hand',
+    stockLevel: 'Stock Level',
+    vsReorderPoint: 'vs. reorder point',
+    units: 'units',
+    category: 'Category',
+    location: 'Location',
+    warehouse: 'Warehouse',
+    reorderPoint: 'Reorder Point',
+    unitsVsReorderPoint: 'Units Above / Below Reorder Point',
+    unitCost: 'Unit Cost',
+    totalValue: 'Total Value',
+    status: 'Status',
+    unknown: 'Unknown'
+  },
+
   // Orders
   orders: {
     title: 'Orders',
@@ -113,6 +143,8 @@ export default {
     onTimeDelivery: 'On-Time Delivery',
     itemsCount: '{count} items',
     quantity: 'Qty',
+    noMatches: 'No orders match the selected filters',
+    loadError: 'Failed to load orders: {detail}',
     table: {
       orderNumber: 'Order Number',
       orderId: 'Order ID',
@@ -127,11 +159,25 @@ export default {
       status: 'Status',
       expectedDelivery: 'Expected Delivery',
       actualDelivery: 'Actual Delivery'
+    },
+    submitted: {
+      title: 'Submitted Orders',
+      orderNumber: 'Order Number',
+      submitted: 'Submitted',
+      items: 'Items',
+      totalCost: 'Total Cost',
+      leadTime: 'Lead Time (days)',
+      expectedDelivery: 'Expected Delivery',
+      status: 'Status',
+      badge: 'Submitted',
+      empty: 'No submitted restocking orders yet.',
+      loadError: 'Failed to load submitted orders: {detail}'
     }
   },
 
   // Finance/Spending
   finance: {
+    loadError: 'Failed to load financial data: {detail}',
     title: 'Finance Dashboard',
     description: 'Track revenue, costs, and financial performance',
     totalRevenue: 'Total Revenue',
@@ -142,6 +188,7 @@ export default {
     costBreakdown: 'Procurement + Operational + Labor + Overhead',
     margin: 'margin',
     perOrderRevenue: 'Per order revenue',
+    tooltip: '{label}: {amount}',
     revenueVsCosts: {
       title: 'Monthly Revenue vs Costs',
       revenue: 'Revenue',
@@ -164,8 +211,16 @@ export default {
       description: 'Description',
       vendor: 'Vendor',
       date: 'Date',
-      amount: 'Amount'
+      amount: 'Amount',
+      empty: 'No transactions for this period',
+      detailTitle: 'Transaction Details'
     }
+  },
+
+  costDetail: {
+    title: '{month} Cost Breakdown',
+    percentOfTotal: '{percent}% of total',
+    close: 'Close'
   },
 
   // Demand Forecast
@@ -178,6 +233,8 @@ export default {
     itemsCount: '{count} items',
     more: 'more...',
     demandForecasts: 'Demand Forecasts',
+    noMatches: 'No forecasts match the selected category',
+    loadError: 'Failed to load demand forecasts: {detail}',
     table: {
       sku: 'SKU',
       itemName: 'Item Name',
@@ -189,6 +246,43 @@ export default {
     }
   },
 
+  // Reports
+  reports: {
+    title: 'Performance Reports',
+    description: 'View quarterly performance metrics and monthly trends',
+    loading: 'Loading reports...',
+    loadError: 'Failed to load reports: {message}',
+    noData: 'No data for the selected filters',
+    quarterLabel: 'Q{quarter} {year}',
+    monthLabel: '{month} {year}',
+    notApplicable: 'N/A',
+    quarterly: {
+      title: 'Quarterly Performance',
+      quarter: 'Quarter',
+      totalOrders: 'Total Orders',
+      totalRevenue: 'Total Revenue',
+      avgOrderValue: 'Avg Order Value',
+      fulfillmentRate: 'Fulfillment Rate'
+    },
+    monthlyTrend: {
+      title: 'Monthly Revenue Trend'
+    },
+    monthOverMonth: {
+      title: 'Month-over-Month Analysis',
+      month: 'Month',
+      orders: 'Orders',
+      revenue: 'Revenue',
+      change: 'Change',
+      growthRate: 'Growth Rate'
+    },
+    stats: {
+      totalRevenueYTD: 'Total Revenue (YTD)',
+      avgMonthlyRevenue: 'Avg Monthly Revenue',
+      totalOrdersYTD: 'Total Orders (YTD)',
+      bestQuarter: 'Best Performing Quarter'
+    }
+  },
+
   // Filters
   filters: {
     timePeriod: 'Time Period',
@@ -196,7 +290,35 @@ export default {
     category: 'Category',
     orderStatus: 'Order Status',
     all: 'All',
-    allMonths: 'All Months'
+    allMonths: 'All Months',
+    resetAll: 'Reset all filters'
+  },
+
+  purchaseOrder: {
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order',
+    sku: 'SKU',
+    supplierName: 'Supplier Name',
+    supplierPlaceholder: 'Enter supplier name...',
+    quantity: 'Quantity',
+    unitCost: 'Unit Cost',
+    total: 'Total',
+    expectedDelivery: 'Expected Delivery',
+    status: 'Status',
+    createdDate: 'Created',
+    notes: 'Notes',
+    notesPlaceholder: 'Optional notes...',
+    noNotes: 'No notes',
+    submit: 'Create Purchase Order',
+    submitting: 'Creating...',
+    cancel: 'Cancel',
+    close: 'Close',
+    loading: 'Loading purchase order...',
+    loadError: 'Failed to load purchase order',
+    submitError: 'Failed to create purchase order',
+    statuses: {
+      pending: 'Pending'
+    }
   },
 
   // Statuses
@@ -210,11 +332,91 @@ export default {
     adequate: 'Adequate'
   },
 
+  backlog: {
+    title: 'Backlog Management',
+    subtitle: 'Track and resolve inventory shortages',
+    highPriority: 'High Priority',
+    mediumPriority: 'Medium Priority',
+    lowPriority: 'Low Priority',
+    totalItems: 'Total Backlog Items',
+    itemsTitle: 'Backlog Items',
+    noItems: 'No backlog items - all orders can be fulfilled',
+    loadError: 'Failed to load backlog: {message}'
+  },
+
+  backlogDetail: {
+    title: 'Inventory Shortage Details',
+    sku: 'SKU',
+    priorityLabel: '{priority} Priority',
+    shortageAmount: 'Shortage Amount',
+    daysDelayed: 'Days Delayed',
+    units: 'units',
+    days: 'days',
+    orderId: 'Order ID',
+    itemSku: 'Item SKU',
+    quantityNeeded: 'Quantity Needed',
+    quantityAvailable: 'Quantity Available',
+    purchaseOrder: 'Purchase Order',
+    created: 'Created',
+    notCreated: 'Not created',
+    status: 'Status'
+  },
+
+  productDetail: {
+    title: 'Product Details',
+    sku: 'SKU',
+    category: 'Category',
+    warehouse: 'Warehouse',
+    unitsOrdered: 'Units Ordered',
+    totalRevenue: 'Total Revenue',
+    currentStock: 'Current Stock',
+    reorderPoint: 'Reorder Point',
+    firstOrderDate: 'First Order Date',
+    stockStatus: 'Stock Status',
+    units: 'units',
+    outOfStock: 'Out of Stock',
+    unknown: 'Unknown'
+  },
+
   // Trends
   trends: {
     increasing: 'increasing',
     stable: 'stable',
     decreasing: 'decreasing'
+  },
+
+  restockingPage: {
+    title: 'Restocking',
+    description: 'Choose a budget to get recommended purchases and place a restocking order',
+    budget: 'Budget',
+    stats: {
+      budget: 'Budget',
+      totalCost: 'Total Cost',
+      remaining: 'Remaining'
+    },
+    recommendedItems: 'Recommended Items ({count})',
+    placeOrder: 'Place Order',
+    placingOrder: 'Placing Order...',
+    loadingRecommendations: 'Loading recommendations...',
+    noItems: 'No items recommended for this budget.',
+    table: {
+      sku: 'SKU',
+      name: 'Name',
+      category: 'Category',
+      quantity: 'Quantity',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time (days)'
+    },
+    confirmation: {
+      placed: 'Order {orderNumber} placed.',
+      expectedDelivery: 'Expected delivery: {date}.',
+      viewOrders: 'View submitted orders'
+    },
+    errors: {
+      loadRecommendations: 'Failed to load recommendations: {detail}',
+      placeOrder: 'Failed to place order: {detail}'
+    }
   },
 
   // Priority
@@ -302,7 +504,22 @@ export default {
     priority: 'Priority',
     dueDate: 'Due Date',
     addTask: 'Add Task',
-    noTasks: 'No tasks yet. Add your first task above!'
+    noTasks: 'No tasks yet. Add your first task above!',
+    deleteTask: 'Delete task',
+    dueToday: 'today',
+    dueTomorrow: 'tomorrow',
+    dueYesterday: 'yesterday',
+    daysAgo: '{count} days ago',
+    inDays: 'in {count} days',
+    statusCompleted: 'Completed',
+    statusOverdue: 'Overdue',
+    statusDueSoon: 'Due Soon',
+    statusUpcoming: 'Upcoming',
+    errors: {
+      addFailed: 'Could not add the task. Please try again.',
+      toggleFailed: 'Could not update the task. Please try again.',
+      deleteFailed: 'Could not delete the task. Please try again.'
+    }
   },
 
   // Language
