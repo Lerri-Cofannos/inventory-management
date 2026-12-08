@@ -1,0 +1,42 @@
+client/src/views/Reports.vue
+  s_15684394abe3ae::t_3937c5cbb7ffe5 316-345
+  s_15684394abe3ae::t_da7d03c57c75fc 4-7,17,25-26,44,47-48,56-58,65-70,73-74,83,107,111-128,130
+  s_15684394abe3ae::t_2a0b5543d56448 141-144
+  s_15684394abe3ae::t_1e362ffb8d6a30 367-371
+  s_15684394abe3ae::t_63f7a43c5849a4 161
+client/src/components/ProfileDetailsModal.vue
+  s_15684394abe3ae::t_cbd6d46b701f7b 8-9,14,73
+client/src/components/TasksModal.vue
+  s_15684394abe3ae::t_cbd6d46b701f7b 8-9,14,91-92,95,129,135
+client/src/views/Demand.vue
+  s_15684394abe3ae::t_3562f573e19ab7 23
+  s_15684394abe3ae::t_f319268c6315f8 149-154
+  s_15684394abe3ae::t_94d7995430711f 204-206
+  s_15684394abe3ae::t_714a032937a010 4-7,13,18,20-21,27-60,62,67-92
+  s_2ac52244b88cc2::t_f772c11db794be 356-358
+  s_15684394abe3ae::t_774ccbfd2b18e4 103-108,112,118,359-360
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f7299842e506eca2ceb69541fd24c3fe934f7774",
+  "prompts": {},
+  "sessions": {
+    "s_15684394abe3ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e48137c6-db14-416d-821f-50c94f5a6de2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    },
+    "s_2ac52244b88cc2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ccc3f403-9aea-46a6-b4cb-802227312d78",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
