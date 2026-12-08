@@ -1,0 +1,90 @@
+client/src/composables/useFilters.js
+  s_0e9096c6354251::t_07f6220693eebd 1-9,12-16,30-42,51-54
+client/src/components/PurchaseOrderModal.vue
+  s_0e9096c6354251::t_25f2da1a3042e3 5,7-8
+tests/e2e/specs/filters.spec.js
+  s_0e9096c6354251::t_5ba16cf12d28e2 113-115
+client/src/App.vue
+  s_0e9096c6354251::t_db2a3b7817db0b 39-41
+  s_0e9096c6354251::t_b3b64a6c6ebd36 38
+client/src/views/Spending.vue
+  s_0e9096c6354251::t_1d328028e12271 226
+  s_0e9096c6354251::t_47d942091529a6 253,345-350,360
+tests/unit/client/filters.test.js
+  s_0e9096c6354251::t_22b43d6b86e516 2-5,27-83
+tests/e2e/specs/critical-path.spec.js
+  s_0e9096c6354251::t_5ba16cf12d28e2 46
+client/src/views/Backlog.vue
+  s_0e9096c6354251::t_28320f2e22574b 117,130-131,140
+tests/e2e/specs/finance-reports.spec.js
+  s_0e9096c6354251::t_5ba16cf12d28e2 163
+client/src/locales/ja.js
+  s_0e9096c6354251::t_25f2da1a3042e3 12,375-376,643
+tests/e2e/specs/navigation.spec.js
+  s_0e9096c6354251::t_5ba16cf12d28e2 13,17
+tests/e2e/support/fixtures.js
+  s_0e9096c6354251::t_5ba16cf12d28e2 79
+client/src/views/Orders.vue
+  s_0e9096c6354251::t_3e3d961edfcb05 165,167,209-210,213-214,224
+client/src/api.js
+  s_0e9096c6354251::t_47d942091529a6 76-78
+client/src/views/Demand.vue
+  s_0e9096c6354251::t_28320f2e22574b 115,145-146,154
+client/src/components/BacklogDetailModal.vue
+  s_0e9096c6354251::t_25f2da1a3042e3 5,7-9
+client/src/components/ProfileDetailsModal.vue
+  s_0e9096c6354251::t_25f2da1a3042e3 5,7-9
+tests/e2e/specs/backlog-purchase-order.spec.js
+  s_0e9096c6354251::t_5ba16cf12d28e2 92
+client/src/components/CostDetailModal.vue
+  s_0e9096c6354251::t_25f2da1a3042e3 5,7-9
+client/src/views/Reports.vue
+  s_0e9096c6354251::t_ea4d0f48f14c28 173,194-197,212,228-229
+client/src/components/TasksModal.vue
+  s_0e9096c6354251::t_25f2da1a3042e3 5,7-9
+tests/e2e/specs/fixes.spec.js
+  s_0e9096c6354251::t_5ba16cf12d28e2 1-263
+client/src/pure/inventory.js
+  s_0e9096c6354251::t_3e3d961edfcb05 12,16
+client/src/views/Inventory.vue
+  s_0e9096c6354251::t_3e3d961edfcb05 119,128,173,175-176,188
+client/src/views/Dashboard.vue
+  s_0e9096c6354251::t_e05bf50cda9b4b 486-487,513
+client/src/components/InventoryDetailModal.vue
+  s_0e9096c6354251::t_25f2da1a3042e3 5,7
+client/src/components/ProductDetailModal.vue
+  s_0e9096c6354251::t_25f2da1a3042e3 5,7-9
+client/src/components/FilterBar.vue
+  s_0e9096c6354251::t_db2a3b7817db0b 5-7,24-26,34-36,42-44,70-71,75,90-91,117,178-192
+tests/unit/client/inventory.test.js
+  s_0e9096c6354251::t_f1585c631f1932 3,29,33
+client/src/pure/filters.js
+  s_0e9096c6354251::t_07f6220693eebd 15-82
+client/src/locales/en.js
+  s_0e9096c6354251::t_25f2da1a3042e3 12,375-376,470-472,643
+tests/e2e/specs/tasks.spec.js
+  s_0e9096c6354251::t_5ba16cf12d28e2 66,117,155
+client/src/views/Restocking.vue
+  s_0e9096c6354251::t_59248689945bdf 76,127,141-142,167
+tests/unit/client/orders.test.js
+  s_0e9096c6354251::t_f1585c631f1932 3
+client/src/main.js
+  s_0e9096c6354251::t_07f6220693eebd 13,30
+  s_0e9096c6354251::t_6dab7721f638aa 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f9b183da43f477dd5adfece12f9f3519244a9445",
+  "prompts": {},
+  "sessions": {
+    "s_0e9096c6354251": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "12db8bae-55ac-4962-bb27-6c8775e85570",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
