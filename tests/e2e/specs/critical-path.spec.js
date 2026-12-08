@@ -1,23 +1,13 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, usd, filterSelect, navLink, pageHeading, trimmed } from '../support/fixtures.js'
 
-const filterSelect = (page, label) =>
-  page.locator('.filter-group', { hasText: label }).locator('select')
-
-const navLink = (page, name) =>
-  page.locator('.sidebar').getByRole('link', { name, exact: true })
-
-test('critical path: overview, filtered inventory, filtered orders', async ({ page, request }, testInfo) => {
-  const apiUrl = testInfo.config.metadata.apiUrl
-  const fetchJson = async (path) => {
-    const response = await request.get(`${apiUrl}${path}`)
-    expect(response.ok()).toBeTruthy()
-    return response.json()
-  }
-
-  const allInventory = await fetchJson('/api/inventory')
-  const tokyoInventory = await fetchJson('/api/inventory?warehouse=Tokyo')
-  const tokyoOrders = await fetchJson('/api/orders?warehouse=Tokyo')
-  const tokyoDeliveredOrders = await fetchJson('/api/orders?warehouse=Tokyo&status=delivered')
+test('critical path: overview, filtered inventory, filtered orders', async ({ page, api }) => {
+  const summary = await api.get('/api/dashboard/summary')
+  const allInventory = await api.get('/api/inventory')
+  const tokyoInventory = await api.get('/api/inventory?warehouse=Tokyo')
+  const tokyoInventoryPage = await api.get('/api/inventory?warehouse=Tokyo&page=1&page_size=10')
+  const tokyoOrders = await api.get('/api/orders?warehouse=Tokyo')
+  const tokyoDeliveredOrders = await api.get('/api/orders?warehouse=Tokyo&status=delivered')
+  const tokyoDeliveredPage = await api.get('/api/orders?warehouse=Tokyo&status=delivered&page=1&page_size=10')
 
   expect(tokyoInventory.length).toBeGreaterThan(0)
   expect(tokyoInventory.length).toBeLessThan(allInventory.length)
@@ -26,26 +16,29 @@ test('critical path: overview, filtered inventory, filtered orders', async ({ pa
 
   await test.step('overview loads KPIs from the API', async () => {
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Key Performance Indicators' })).toBeVisible()
-    await expect(page.locator('.kpi-card').first()).toBeVisible()
+    await expect(pageHeading(page, 'Overview')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Key Performance Indicators' })).toHaveAttribute('aria-expanded', 'true')
+    await expect(
+      page.locator('.kpi-card').filter({ hasText: 'Revenue (Orders) YTD' }).locator('.kpi-value')
+    ).toHaveText(usd(Math.round(summary.total_orders_value)))
     await expect(page.locator('.main-content .error')).toHaveCount(0)
   })
 
-  await test.step('inventory lists every SKU, then only the selected warehouse', async () => {
+  await test.step('inventory counts every SKU, then only the selected warehouse', async () => {
     await navLink(page, 'Inventory').click()
     await expect(page).toHaveURL(/\/inventory$/)
 
-    const rows = page.locator('.inventory tbody tr')
+    const rows = page.locator('.inventory tbody tr.clickable-row')
     await expect(page.getByRole('heading', { name: `Stock Levels (${allInventory.length} SKUs)` })).toBeVisible()
-    await expect(rows).toHaveCount(allInventory.length)
+    await expect(rows).toHaveCount(Math.min(allInventory.length, 10))
 
     await filterSelect(page, 'Location').selectOption('Tokyo')
 
     await expect(page.getByRole('heading', { name: `Stock Levels (${tokyoInventory.length} SKUs)` })).toBeVisible()
-    await expect(rows).toHaveCount(tokyoInventory.length)
-    const displayedSkus = await rows.locator('td:first-child').allTextContents()
-    expect(displayedSkus.map((sku) => sku.trim()).sort()).toEqual(tokyoInventory.map((item) => item.sku).sort())
+    await expect(rows).toHaveCount(tokyoInventoryPage.items.length)
+    await expect
+      .poll(async () => trimmed(await rows.locator('td:first-child').allTextContents()).sort())
+      .toEqual(tokyoInventoryPage.items.map((item) => item.sku).sort())
   })
 
   await test.step('orders keep the warehouse filter and apply the status filter', async () => {
@@ -53,14 +46,17 @@ test('critical path: overview, filtered inventory, filtered orders', async ({ pa
     await expect(page).toHaveURL(/\/orders$/)
     await expect(filterSelect(page, 'Location')).toHaveValue('Tokyo')
 
-    const rows = page.locator('.orders-table tbody tr')
+    const rows = page.locator('.orders-table tbody tr').filter({ has: page.locator('td.col-order-number') })
     await expect(page.getByRole('heading', { name: `All Orders (${tokyoOrders.length})` })).toBeVisible()
-    await expect(rows).toHaveCount(tokyoOrders.length)
+    await expect(rows).toHaveCount(Math.min(tokyoOrders.length, 10))
 
     await filterSelect(page, 'Order Status').selectOption('delivered')
 
     await expect(page.getByRole('heading', { name: `All Orders (${tokyoDeliveredOrders.length})` })).toBeVisible()
-    await expect(rows).toHaveCount(tokyoDeliveredOrders.length)
+    await expect(rows).toHaveCount(tokyoDeliveredPage.items.length)
     await expect(rows.locator('.col-status .badge').filter({ hasNotText: 'Delivered' })).toHaveCount(0)
+    await expect
+      .poll(async () => trimmed(await rows.locator('td.col-order-number').allTextContents()).sort())
+      .toEqual(tokyoDeliveredPage.items.map((o) => o.order_number).sort())
   })
 })

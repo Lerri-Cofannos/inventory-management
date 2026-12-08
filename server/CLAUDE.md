@@ -35,7 +35,7 @@ uv run python main.py
 3. Add route decorator with explicit path
 4. Implement business logic
 5. Handle errors appropriately
-6. Write tests in `tests/backend/`
+6. Write tests in `tests/integration/` (HTTP) and `tests/unit/server/` (pure functions in `server/pure/`)
 
 **Example Pattern:**
 ```python
@@ -281,6 +281,6 @@ server/
 
 **Start server:** `uv run python main.py`
 **API docs:** http://localhost:8001/docs
-**Run tests:** `cd ../tests && uv run pytest backend/ -v`
+**Run tests:** `cd ../tests && uv run pytest integration/ -v`
 **Add endpoint:** Define model → Add route → Write tests
 **Add filter:** Add query param → Check 'all' value → Filter data

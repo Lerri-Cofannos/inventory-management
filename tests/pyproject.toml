@@ -14,3 +14,20 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[tool.coverage.run]
+source = ["../server"]
+branch = true
+omit = [
+    "../server/generate_data.py",
+    "*/generate_data.py",
+    "../server/.venv/*",
+    "*/.venv/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 90
+exclude_also = [
+    "if __name__ == .__main__.:",
+]

@@ -97,7 +97,7 @@ Recent additions are fully tested:
 
 ```bash
 cd tests
-python -m pytest backend/ -v
+python -m pytest integration/ -v
 ```
 
 ## Test Results

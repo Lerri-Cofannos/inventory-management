@@ -1,0 +1,80 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Purity check (server/pure, client/src/pure)
+        run: python3 scripts/check_purity.py
+
+      - name: Install test dependencies
+        working-directory: tests
+        run: uv sync
+
+      - name: Server unit tests (100% coverage of server/pure)
+        working-directory: tests
+        run: uv run pytest unit/server --cov=../server/pure --cov-branch --cov-report=term-missing --cov-fail-under=100
+
+      - name: Install frontend dependencies
+        working-directory: client
+        run: npm install
+
+      - name: Client unit tests (100% coverage of client/src/pure)
+        working-directory: client
+        run: npm run test:unit:coverage
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install test dependencies
+        working-directory: tests
+        run: uv sync
+
+      - name: Integration tests (>= 90% backend coverage)
+        working-directory: tests
+        run: uv run pytest integration --cov --cov-report=term-missing --cov-report=xml:coverage.xml --cov-fail-under=90
+
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: |
+          {
+            echo "## Backend integration coverage"
+            echo '```'
+            uv run coverage report --fail-under=0
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-coverage
+          path: tests/coverage.xml
+          retention-days: 7

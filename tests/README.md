@@ -1,174 +1,83 @@
-# API Tests
+# Tests
 
-Comprehensive test suite for the Factory Inventory Management System backend APIs.
+Tests are split into three categories, each with its own scope and coverage gate.
 
-## Test Structure
+| Category | What it tests | Location | Runner | Gate |
+|----------|---------------|----------|--------|------|
+| Unit | Pure functions (no I/O, no framework) in `server/pure/` and `client/src/pure/` | `tests/unit/server/`, `tests/unit/client/` | pytest, Vitest | 100% line + branch coverage of the pure modules |
+| Integration | Backend API through FastAPI `TestClient` | `tests/integration/` | pytest | >= 90% coverage of `server/` |
+| E2E | Frontend critical path against the real backend and frontend | `tests/e2e/` | Playwright | All specs pass |
+
+## Structure
 
 ```
 tests/
-├── pytest.ini          # Pytest configuration
-├── backend/            # Backend API tests
-│   ├── conftest.py     # Test fixtures and configuration
-│   ├── test_inventory.py      # Inventory endpoint tests (10 tests)
-│   ├── test_orders.py         # Orders endpoint tests (15 tests)
-│   ├── test_dashboard.py      # Dashboard endpoint tests (13 tests)
-│   └── test_misc_endpoints.py # Demand, backlog, spending tests (13 tests)
-└── README.md           # This file
+├── pyproject.toml        # Python test deps + coverage config (source=../server, fail_under=90)
+├── pytest.ini            # testpaths=integration, --import-mode=importlib
+├── unit/
+│   ├── server/           # pytest, one file per server/pure module
+│   └── client/           # Vitest (*.test.js), config in client/vitest.config.js
+├── integration/          # pytest API tests, fixtures in conftest.py
+└── e2e/                  # Playwright, config in e2e/playwright.config.js
+    ├── specs/
+    └── support/
 ```
 
-## Running Tests
+## Running tests
 
-### Run all tests
-```bash
-cd tests
-uv run pytest -v
-```
-
-### Run specific test file
-```bash
-cd tests
-uv run pytest backend/test_inventory.py -v
-```
-
-### Run specific test class
-```bash
-cd tests
-uv run pytest backend/test_inventory.py::TestInventoryEndpoints -v
-```
-
-### Run specific test
-```bash
-cd tests
-uv run pytest backend/test_inventory.py::TestInventoryEndpoints::test_get_all_inventory -v
-```
-
-### Run with coverage (requires pytest-cov)
-```bash
-cd tests
-uv run pytest --cov=../server --cov-report=html
-```
-
-## Test Coverage
-
-**Total: 51 tests** covering all API endpoints:
-
-### Inventory Endpoints (10 tests)
-- ✓ Get all inventory items
-- ✓ Filter by warehouse
-- ✓ Filter by category (including Power Supplies)
-- ✓ Filter by multiple criteria
-- ✓ Get specific item by ID
-- ✓ Handle non-existent items (404)
-- ✓ Validate field structure
-- ✓ Validate data types
-
-### Orders Endpoints (15 tests)
-- ✓ Get all orders
-- ✓ Filter by warehouse, category, status
-- ✓ Filter by month and quarter
-- ✓ Multiple filter combinations
-- ✓ Get specific order by ID
-- ✓ Handle non-existent orders (404)
-- ✓ Validate order items structure
-- ✓ Validate status values
-- ✓ Validate date formats
-- ✓ Validate total value calculations
-
-### Dashboard Endpoints (13 tests)
-- ✓ Get dashboard summary
-- ✓ Validate data types and non-negative values
-- ✓ Filter by warehouse, category, status, month
-- ✓ Multiple filter combinations
-- ✓ Validate calculation accuracy:
-  - Pending orders calculation
-  - Low stock items calculation
-  - Total inventory value calculation
-
-### Miscellaneous Endpoints (13 tests)
-- **Demand Forecasts (3 tests)**
-  - ✓ Get demand forecasts
-  - ✓ Validate trend values
-  - ✓ Validate non-negative values
-
-- **Backlog Items (4 tests)**
-  - ✓ Get backlog items
-  - ✓ Validate priority values
-  - ✓ Validate quantity logic
-  - ✓ Validate days delayed
-
-- **Spending Data (4 tests)**
-  - ✓ Get spending summary
-  - ✓ Get monthly spending
-  - ✓ Get category spending
-  - ✓ Get recent transactions
-
-- **Root Endpoint (2 tests)**
-  - ✓ API info endpoint
-  - ✓ Validate response structure
-
-## Test Features
-
-- **FastAPI TestClient**: Uses FastAPI's built-in test client for fast, isolated testing
-- **Fixtures**: Reusable test fixtures in `conftest.py`
-- **Comprehensive Validation**: Tests data structure, types, calculations, and business logic
-- **Filter Testing**: Validates all filter combinations and edge cases
-- **Error Handling**: Tests 404 responses and edge cases
-- **New Features**: Includes tests for Power Supplies category
-
-## Dependencies
-
-Tests require the following packages (automatically installed with `uv sync`):
-- pytest >= 8.0.0
-- pytest-asyncio >= 0.23.0
-- httpx >= 0.27.0
-- pytest-cov >= 4.1.0 (optional, for coverage reports)
-
-## Adding New Tests
-
-1. Create test file in `tests/backend/` following naming convention `test_*.py`
-2. Import `client` fixture from conftest.py
-3. Create test class (optional but recommended for organization)
-4. Write test functions starting with `test_`
-5. Run tests to verify
-
-Example:
-```python
-class TestNewEndpoint:
-    def test_new_feature(self, client):
-        response = client.get("/api/new-endpoint")
-        assert response.status_code == 200
-        data = response.json()
-        assert "expected_field" in data
-```
-
-## CI/CD Integration
-
-To integrate with CI/CD pipelines:
-
-```yaml
-# Example GitHub Actions
-- name: Run API Tests
-  run: |
-    cd tests
-    uv run pytest -v --tb=short
-```
-
-## Notes
-
-- All tests use in-memory mock data (no database required)
-- Tests are independent and can run in any order
-- FastAPI TestClient handles app lifecycle automatically
-- Tests run in ~0.13 seconds
-
-## End-to-end tests
-
-Playwright tests in `tests/e2e` cover the critical path (overview, filtered inventory, filtered orders) against the real backend and frontend. Playwright starts both on dedicated ports (API 8101, client 3100), so they can run alongside the dev servers.
+All commands run from the repository root (`make help` lists every target).
 
 ```bash
-cd tests/e2e
-npm install
-npx playwright install chromium
-npm test
+make install            # uv sync (server, tests), npm install (client, e2e), Playwright chromium
+make test-unit          # purity check + server and client unit tests (100% coverage)
+make test-unit-server   # server/pure only
+make test-unit-client   # client/src/pure only
+make test-integration   # backend API tests, fails under 90% coverage
+make test-e2e           # Playwright critical path
+make test               # all of the above
+make check-purity       # purity guard only
 ```
 
-They run on every pull request and push to `main` via `.github/workflows/e2e.yml`.
+Underlying commands, for running a subset:
+
+```bash
+cd tests && uv run pytest unit/server --cov=../server/pure --cov-branch --cov-fail-under=100
+cd client && npm run test:unit:coverage
+cd tests && uv run pytest integration --cov --cov-fail-under=90
+cd tests && uv run pytest integration/test_inventory.py::TestInventoryEndpoints -v
+cd tests/e2e && npx playwright test specs/critical-path.spec.js
+```
+
+The server unit command passes `--cov=../server/pure` and `--cov-fail-under=100` explicitly: they override the integration defaults (`source=../server`, `fail_under=90`) in `pyproject.toml`.
+
+## Pure functions and the purity guard
+
+Unit tests only target pure modules. `scripts/check_purity.py` (`make check-purity`) fails when:
+
+- `server/pure/` imports anything other than the standard library or `pure.*` (no `fastapi`, `pydantic`, `mock_data`, `main`), imports side-effecting stdlib modules (`os`, `time`, `random`, ...), or calls `now()`, `today()`, `open()`, `print()`
+- `client/src/pure/` imports anything other than sibling `./` modules (no `vue`, `axios`, `../api`, composables), or uses `window`, `document`, `localStorage`, `sessionStorage`, `fetch`, `Date.now()`, `Math.random()`, `console`, or `new Date()` without arguments
+
+The current time is injected: `new Date()` is only accepted as a default parameter value (`now = new Date()`), so tests can pass a fixed `now`.
+
+## Pre-commit hook
+
+```bash
+make install-hooks      # git config core.hooksPath .githooks
+```
+
+`.githooks/pre-commit` runs the purity guard and the unit tests with their 100% coverage gates, and blocks the commit if either fails. It only runs when the staged files touch `server/pure/`, `client/src/pure/`, `tests/unit/`, or test/coverage config, so other commits are not slowed down (a full run takes about 10s). Set `RUN_ALL_UNIT=1` to force a full run.
+
+## CI
+
+| Workflow | Jobs |
+|----------|------|
+| `.github/workflows/tests.yml` | `unit` (purity guard, server and client unit tests at 100%), `integration` (pytest with `--cov-fail-under=90`, coverage report in the job summary and as an artifact) |
+| `.github/workflows/e2e.yml` | Playwright suite |
+
+All run on every pull request and push to `main`.
+
+## Writing tests
+
+- Unit: put new logic in `server/pure/` or `client/src/pure/` and test it in `tests/unit/server/test_<module>.py` or `tests/unit/client/<module>.test.js`. Uncovered lines or branches block the commit.
+- Integration: add `tests/integration/test_*.py` using the `client` fixture from `conftest.py`. See the `backend-api-test` skill for conventions.
+- E2E: add `tests/e2e/specs/*.spec.js`. Playwright starts its own API (port 8101) and client (port 3100), so it can run alongside the dev servers on 8001/3000.

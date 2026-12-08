@@ -1,6 +1,6 @@
 ---
 name: backend-api-test
-description: Guidelines for writing backend API tests using pytest and FastAPI TestClient. Use this skill when writing or modifying tests in tests/backend directory.
+description: Guidelines for writing backend API tests using pytest and FastAPI TestClient. Use this skill when writing or modifying tests in tests/integration directory.
 ---
 
 # Backend API Testing Guidelines
@@ -9,10 +9,10 @@ This skill provides comprehensive guidelines for writing backend API tests for t
 
 ## Directory Structure
 
-All backend tests must be placed in `tests/backend/`:
+All backend tests must be placed in `tests/integration/`:
 
 ```
-tests/backend/
+tests/integration/
 ├── conftest.py           # Shared fixtures and test client setup
 ├── test_inventory.py     # Inventory endpoint tests
 ├── test_orders.py        # Orders endpoint tests
@@ -282,7 +282,7 @@ def test_example(self, client):
 
 ### Creating New Fixtures
 
-Add shared fixtures to [conftest.py](tests/backend/conftest.py):
+Add shared fixtures to [conftest.py](tests/integration/conftest.py):
 
 ```python
 @pytest.fixture
@@ -406,22 +406,22 @@ assert abs(calculated - expected) < 0.01
 
 ```bash
 # Run all backend tests
-pytest tests/backend/
+pytest tests/integration/
 
 # Run specific test file
-pytest tests/backend/test_orders.py
+pytest tests/integration/test_orders.py
 
 # Run specific test class
-pytest tests/backend/test_orders.py::TestOrdersEndpoints
+pytest tests/integration/test_orders.py::TestOrdersEndpoints
 
 # Run specific test method
-pytest tests/backend/test_orders.py::TestOrdersEndpoints::test_get_all_orders
+pytest tests/integration/test_orders.py::TestOrdersEndpoints::test_get_all_orders
 
 # Run with verbose output
-pytest tests/backend/ -v
+pytest tests/integration/ -v
 
 # Run with coverage
-pytest tests/backend/ --cov=server
+cd tests && uv run pytest integration --cov=../server --cov-branch --cov-report=term-missing
 ```
 
 ## Example: Complete Test File Template

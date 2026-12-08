@@ -63,6 +63,15 @@ Use the Task tool with these specialized subagents for appropriate tasks:
 - `# noqa: CODE` / `oxlint-disable-next-line rule` only with the specific rule, and only when the fix would break an external contract
 - CI runs both linters (`.github/workflows/lint.yml`)
 
+## Testing
+Three categories, run from repo root (`make help`, details in `tests/README.md`):
+- **Unit** (`make test-unit`): pure functions in `server/pure/` (stdlib only) and `client/src/pure/` (no vue/axios/api/browser globals/wall clock), tests in `tests/unit/{server,client}/` — **100% line+branch coverage required**
+- **Integration** (`make test-integration`): backend API via TestClient in `tests/integration/` — **>= 90% coverage of `server/`**
+- **E2E** (`make test-e2e`): Playwright critical path in `tests/e2e/` (ports 8101/3100)
+- Put new business logic in the pure modules and unit-test it; keep I/O, FastAPI, Vue and storage in the callers
+- `make install-hooks` once per clone: `.githooks/pre-commit` runs `scripts/check_purity.py` + unit tests with the 100% gate and blocks the commit on failure. Never bypass it with `--no-verify` or lower the thresholds
+- CI: `.github/workflows/tests.yml` (unit + integration gates), `.github/workflows/e2e.yml`
+
 ## Workspace
 
 Always work and commit directly on main

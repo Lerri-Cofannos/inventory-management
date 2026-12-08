@@ -48,7 +48,7 @@ export const formatDateShort = (dateString) => {
   return `${month}/${day}/${year}`
 }
 
-export const dayDiff = (dateString, now = new Date()) => {
+export const dayDiff = (dateString, now) => {
   const due = parseDate(dateString, true)
   if (!due) {return null}
   const today = new Date(now)
@@ -57,7 +57,7 @@ export const dayDiff = (dateString, now = new Date()) => {
   return Math.round((due - today) / MS_PER_DAY)
 }
 
-export const formatDueDate = (dateString, locale, t, now = new Date()) => {
+export const formatDueDate = (dateString, locale, t, now) => {
   const date = parseDate(dateString, true)
   const diffDays = dayDiff(dateString, now)
   if (!date || diffDays === null) {return ''}
@@ -75,7 +75,7 @@ export const formatDueDate = (dateString, locale, t, now = new Date()) => {
   })
 }
 
-export const taskStatusClass = (dueDate, status, now = new Date()) => {
+export const taskStatusClass = (dueDate, status, now) => {
   if (status === 'completed') {return 'completed'}
   const diffDays = dayDiff(dueDate, now)
   if (diffDays === null) {return 'upcoming'}
@@ -84,7 +84,7 @@ export const taskStatusClass = (dueDate, status, now = new Date()) => {
   return 'upcoming'
 }
 
-export const taskStatusText = (dueDate, status, t, now = new Date()) => {
+export const taskStatusText = (dueDate, status, t, now) => {
   if (status === 'completed') {return t('tasks.statusCompleted')}
   const statusClass = taskStatusClass(dueDate, status, now)
   if (statusClass === 'overdue') {return t('tasks.statusOverdue')}

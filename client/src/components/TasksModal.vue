@@ -191,9 +191,9 @@ export default {
       }
     }
 
-    const formatDueDate = (dateString) => formatDue(dateString, currentLocale.value, t)
+    const formatDueDate = (dateString) => formatDue(dateString, currentLocale.value, t, new Date())
 
-    const getStatusText = (dueDate, status) => taskStatusText(dueDate, status, t)
+    const getStatusText = (dueDate, status) => taskStatusText(dueDate, status, t, new Date())
 
     const translatePriority = (priority) => translatePriorityLabel(priority, t)
 
@@ -204,7 +204,7 @@ export default {
       close,
       handleAddTask,
       formatDueDate,
-      getStatusClass: taskStatusClass,
+      getStatusClass: (dueDate, status) => taskStatusClass(dueDate, status, new Date()),
       getStatusText,
       translatePriority
     }

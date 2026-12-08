@@ -33,7 +33,8 @@ export default defineConfig({
       timeout: 120_000
     },
     {
-      command: `npm run dev -- --port ${CLIENT_PORT} --strictPort`,
+      // WARNING: --bypass-lock lets the suite start its own Vite instance while a dev server is already running on 3000
+      command: `npm run dev -- --port ${CLIENT_PORT} --strictPort --bypass-lock`,
       cwd: repoPath('client'),
       url: CLIENT_URL,
       env: { VITE_API_BASE_URL: `${API_URL}/api` },

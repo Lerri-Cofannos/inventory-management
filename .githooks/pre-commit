@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+STAGED="$(git diff --cached --name-only --diff-filter=ACMRD)"
+[[ "${RUN_ALL_UNIT:-0}" == "1" ]] && STAGED="$(printf '%s\nserver/pure/\nclient/src/pure/' "$STAGED")"
+
+SHARED='^(Makefile|\.githooks/|scripts/check_purity\.py)'
+SERVER_RE="$SHARED|^(server/pure/|tests/unit/server/|tests/(pyproject\.toml|pytest\.ini|uv\.lock))"
+CLIENT_RE="$SHARED|^(client/src/pure/|tests/unit/client/|client/(vitest\.config\.js|package\.json))"
+
+run_server=0
+run_client=0
+grep -Eq "$SERVER_RE" <<<"$STAGED" && run_server=1
+grep -Eq "$CLIENT_RE" <<<"$STAGED" && run_client=1
+
+if [[ $run_server -eq 0 && $run_client -eq 0 ]]; then
+  exit 0
+fi
+
+# WARNING: tests run against the working tree, not the staged snapshot; unstaged edits in pure/ count too
+fail() {
+  echo "" >&2
+  echo "pre-commit: $1 — commit blocked. Pure functions must keep 100% unit coverage." >&2
+  echo "Run 'make test-unit' to reproduce." >&2
+  exit 1
+}
+
+LOG="$(mktemp)"
+trap 'rm -f "$LOG"' EXIT
+
+run_quiet() {
+  make --no-print-directory "$1" >"$LOG" 2>&1 || { tail -40 "$LOG" >&2; fail "$2"; }
+}
+
+echo "pre-commit: purity check"
+run_quiet check-purity "purity check failed"
+
+if [[ $run_server -eq 1 ]]; then
+  echo "pre-commit: server unit tests (100% coverage of server/pure)"
+  run_quiet test-unit-server "server unit tests or coverage failed"
+fi
+
+if [[ $run_client -eq 1 ]]; then
+  echo "pre-commit: client unit tests (100% coverage of client/src/pure)"
+  run_quiet test-unit-client "client unit tests or coverage failed"
+fi
+
+echo "pre-commit: unit tests passed"
