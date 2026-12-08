@@ -1,0 +1,21 @@
+.claude/settings.json
+  s_e038a12dd6d9dd::t_95d22976f6788d 1-7
+CLAUDE.md
+  s_e038a12dd6d9dd::t_b060a3536c1c81 56-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "87574f8c00d1c8f26e7914534dbd461f4e882663",
+  "prompts": {},
+  "sessions": {
+    "s_e038a12dd6d9dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "829b2964-a64b-4195-8cad-33de04313751",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
