@@ -7,7 +7,7 @@ QUARTER_MAP = {
 }
 
 
-def filter_by_month(items: list, month: str | None) -> list:
+def filter_by_month(items: list, month: str | None, date_field: str = "order_date") -> list:
     """Filter items by month/quarter based on order_date field"""
     if not month or month == "all":
         return items
@@ -16,10 +16,10 @@ def filter_by_month(items: list, month: str | None) -> list:
         # Handle quarters
         if month in QUARTER_MAP:
             months = QUARTER_MAP[month]
-            return [item for item in items if any(m in item.get("order_date", "") for m in months)]
+            return [item for item in items if any(m in item.get(date_field, "") for m in months)]
     else:
         # Direct month match
-        return [item for item in items if month in item.get("order_date", "")]
+        return [item for item in items if month in item.get(date_field, "")]
 
     return items
 

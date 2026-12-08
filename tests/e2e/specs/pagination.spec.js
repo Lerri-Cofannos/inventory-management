@@ -4,10 +4,10 @@ const nav = (page) => page.getByRole('navigation', { name: 'Pagination' })
 const pageButton = (page, n) => nav(page).getByRole('button', { name: `Page ${n}`, exact: true })
 
 const inventorySkus = async (page) =>
-  trimmed(await page.locator('.inventory tbody tr.clickable-row td:first-child').allTextContents()).sort()
+  trimmed(await page.locator('.inventory tbody tr.clickable-row td:first-child').allTextContents())
 
 const orderNumbers = async (page) =>
-  trimmed(await page.locator('.orders-table tbody td.col-order-number').allTextContents()).sort()
+  trimmed(await page.locator('.orders-table tbody td.col-order-number').allTextContents())
 
 test.describe('pagination', () => {
   test('inventory pages through server results with summary and controls', async ({ page, api }) => {
@@ -24,14 +24,14 @@ test.describe('pagination', () => {
     await expect(previous).toBeDisabled()
     await expect(next).toBeEnabled()
     await expect(pageButton(page, 1)).toHaveAttribute('aria-current', 'page')
-    expect(await inventorySkus(page)).toEqual((await api.get('/api/inventory?page=1&page_size=10')).items.map((i) => i.sku).sort())
+    expect(await inventorySkus(page)).toEqual((await api.get('/api/inventory?page=1&page_size=10')).items.map((i) => i.sku))
 
     await next.click()
     await expect(nav(page)).toContainText(`Showing 11–20 of ${all.length}`)
     await expect(pageButton(page, 2)).toHaveAttribute('aria-current', 'page')
     await expect(pageButton(page, 1)).not.toHaveAttribute('aria-current', 'page')
     await expect(previous).toBeEnabled()
-    const page2 = (await api.get('/api/inventory?page=2&page_size=10')).items.map((i) => i.sku).sort()
+    const page2 = (await api.get('/api/inventory?page=2&page_size=10')).items.map((i) => i.sku)
     await expect.poll(() => inventorySkus(page)).toEqual(page2)
 
     await pageButton(page, lastPage).click()
@@ -46,7 +46,7 @@ test.describe('pagination', () => {
     await nav(page).getByLabel('Rows per page').selectOption('25')
     await expect(nav(page)).toContainText(`Showing 1–25 of ${all.length}`)
     await expect(page.locator('.inventory tbody tr.clickable-row')).toHaveCount(25)
-    const big = (await api.get('/api/inventory?page=1&page_size=25')).items.map((i) => i.sku).sort()
+    const big = (await api.get('/api/inventory?page=1&page_size=25')).items.map((i) => i.sku)
     await expect.poll(() => inventorySkus(page)).toEqual(big)
   })
 
@@ -59,7 +59,7 @@ test.describe('pagination', () => {
     await filterSelect(page, 'Location').selectOption('London')
     await expect(nav(page)).toContainText(`Showing 1–${Math.min(10, london.length)} of ${london.length}`)
     await expect(pageButton(page, 1)).toHaveAttribute('aria-current', 'page')
-    const expected = (await api.get('/api/inventory?warehouse=London&page=1&page_size=10')).items.map((i) => i.sku).sort()
+    const expected = (await api.get('/api/inventory?warehouse=London&page=1&page_size=10')).items.map((i) => i.sku)
     await expect.poll(() => inventorySkus(page)).toEqual(expected)
   })
 
@@ -91,7 +91,7 @@ test.describe('pagination', () => {
     await pageButton(page, lastPage).click()
     await expect(nav(page)).toContainText(`Showing ${(lastPage - 1) * 10 + 1}–${all.length} of ${all.length}`)
     await expect(nav(page).getByRole('button', { name: 'Next' })).toBeDisabled()
-    const expected = (await api.get(`/api/orders?page=${lastPage}&page_size=10`)).items.map((o) => o.order_number).sort()
+    const expected = (await api.get(`/api/orders?page=${lastPage}&page_size=10`)).items.map((o) => o.order_number)
     await expect.poll(() => orderNumbers(page)).toEqual(expected)
 
     await pageButton(page, lastPage - 1).click()

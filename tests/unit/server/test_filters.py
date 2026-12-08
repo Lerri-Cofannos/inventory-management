@@ -58,6 +58,11 @@ class TestFilterByMonth:
     def test_unknown_quarter_returns_items_unfiltered(self):
         assert filter_by_month(ORDERS, "Q5-2025") is ORDERS
 
+    def test_custom_date_field(self):
+        txns = [{"id": "t1", "date": "2025-01-05"}, {"id": "t2", "date": "2025-04-05"}]
+        assert ids(filter_by_month(txns, "2025-04", "date")) == ["t2"]
+        assert ids(filter_by_month(txns, "Q1-2025", "date")) == ["t1"]
+
     def test_missing_order_date_never_matches(self):
         assert "e" not in ids(filter_by_month(ORDERS, "2025"))
 

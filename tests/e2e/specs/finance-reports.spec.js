@@ -67,14 +67,17 @@ test.describe('finance', () => {
       `Showing 1–${firstPage.items.length} of ${all.length}`
     )
 
-    const emptyMonth = ['2025-01', '2025-02', '2025-03', '2025-04', '2025-05', '2025-06', '2025-07', '2025-08', '2025-10', '2025-11', '2025-12'].find(
-      (m) => !all.some((tx) => tx.date.startsWith(m))
-    )
-    if (emptyMonth) {
-      await filterSelect(page, 'Time Period').selectOption(emptyMonth)
-      await expect(page.getByText('No transactions for this period')).toBeVisible()
-      await expect(rows).toHaveCount(0)
+    const months = new Set(all.map((tx) => tx.date.slice(0, 7)))
+    expect(months.size).toBe(12)
+    const january = all.filter((tx) => tx.date.startsWith('2025-01'))
+    expect(january.length).toBeGreaterThan(0)
+    await filterSelect(page, 'Time Period').selectOption('2025-01')
+    await expect(rows).toHaveCount(january.length)
+    for (const [index, tx] of january.entries()) {
+      await expect(rows.nth(index).locator('.transaction-amount')).toHaveText(money(tx.amount))
+      await expect(rows.nth(index)).toContainText(tx.vendor)
     }
+    await expect(page.getByText('No transactions for this period')).toHaveCount(0)
   })
 
   test.describe('API failure', () => {

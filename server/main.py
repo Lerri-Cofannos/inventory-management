@@ -17,8 +17,10 @@ from mock_data import (
 )
 from pure.dashboard import dashboard_summary
 from pure.errors import DomainError
-from pure.filters import apply_filters, filter_orders, find_by
+from pure.filters import apply_filters, filter_by_month, filter_orders, find_by
 from pure.insights import category_insights
+from pure.inventory import sort_by_stock_status
+from pure.orders import sort_by_order_date
 from pure.pagination import Paginated, paginate
 from pure.purchasing import (
     PurchaseOrderDraft,
@@ -139,7 +141,8 @@ def get_inventory(
     page_size: int = PageSizeParam
 ) -> Paginated:
     """Get all inventory items with optional filtering"""
-    return paginate(apply_filters(inventory_items, warehouse, category), page, page_size)
+    items = sort_by_stock_status(apply_filters(inventory_items, warehouse, category))
+    return paginate(items, page, page_size)
 
 @app.get("/api/inventory/{item_id}", response_model=InventoryItem)
 def get_inventory_item(item_id: str) -> dict:
@@ -159,7 +162,8 @@ def get_orders(
     page_size: int = PageSizeParam
 ) -> Paginated:
     """Get all orders with optional filtering"""
-    return paginate(filter_orders(orders, warehouse, category, status, month), page, page_size)
+    filtered = sort_by_order_date(filter_orders(orders, warehouse, category, status, month))
+    return paginate(filtered, page, page_size)
 
 @app.get("/api/orders/{order_id}", response_model=Order)
 def get_order(order_id: str) -> dict:
@@ -212,10 +216,10 @@ def get_category_spending() -> list[dict[str, Any]]:
 
 @app.get("/api/spending/transactions", response_model=RecordsResponse)
 def get_recent_transactions(
-    page: int | None = PageParam, page_size: int = PageSizeParam
+    month: str | None = None, page: int | None = PageParam, page_size: int = PageSizeParam
 ) -> Paginated:
     """Get recent transactions"""
-    return paginate(recent_transactions, page, page_size)
+    return paginate(filter_by_month(recent_transactions, month, "date"), page, page_size)
 
 @app.get("/api/reports/quarterly", response_model=RecordsResponse)
 def get_quarterly_reports(
