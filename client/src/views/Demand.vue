@@ -11,7 +11,7 @@
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else>
       <CollapsibleCard id="demand.forecasts" :title="t('demand.demandForecasts')">
-        <div class="table-container">
+        <div :class="['table-container', { 'is-loading': demandPager.loading }]">
           <table>
             <thead>
               <tr>
@@ -24,7 +24,7 @@
               </tr>
             </thead>
             <tbody>
-              <template v-for="forecast in forecasts" :key="forecast.id">
+              <template v-for="forecast in forecastRows" :key="forecast.id">
                 <tr>
                   <td><strong>{{ forecast.item_sku }}</strong></td>
                   <td><TruncatedText :text="translateProductName(forecast.item_name)" max-width="280px" /></td>
@@ -58,12 +58,13 @@
                   </td>
                 </tr>
               </template>
-              <tr v-if="forecasts.length === 0">
+              <tr v-if="demandPager.total === 0 && !demandPager.loading">
                 <td colspan="6" class="empty-state">{{ t('demand.noMatches') }}</td>
               </tr>
             </tbody>
           </table>
         </div>
+        <Pagination :pager="demandPager" />
       </CollapsibleCard>
 
       <div class="demand-trend-cards">
@@ -96,7 +97,7 @@
 </template>
 
 <script>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
@@ -106,10 +107,20 @@ import ExpandToggle from '../components/ui/ExpandToggle.vue'
 import InfoTip from '../components/ui/InfoTip.vue'
 import Tooltip from '../components/ui/Tooltip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
+import Pagination from '../components/ui/Pagination.vue'
+import { usePagination, useLocalPagination } from '../composables/usePagination'
+import { getChangePercent, getChangeColor } from '../pure/demand'
+import { filterItemsByCategory, filterByField } from '../pure/inventory'
+import { translatePeriodLabel } from '../pure/labels'
+
+const { currentLocale } = useI18n()
+
+// Period values like "Next 3 months", "Q1 2025", "30 days", etc.
+const translatePeriod = (period) => translatePeriodLabel(period, currentLocale.value)
 
 export default {
   name: 'Demand',
-  components: { CollapsibleCard, ExpandToggle, InfoTip, Tooltip, TruncatedText },
+  components: { CollapsibleCard, ExpandToggle, InfoTip, Tooltip, TruncatedText, Pagination },
   setup() {
     const { t, translateProductName } = useI18n()
     const loading = ref(true)
@@ -122,19 +133,22 @@ export default {
 
     // Forecasts carry their own category and have no warehouse dimension
     const forecasts = computed(() => {
-      if (selectedCategory.value === 'all') {
-        return allForecasts.value
-      }
-
-      const category = selectedCategory.value.toLowerCase()
-      return allForecasts.value.filter(f => (f.category || '').toLowerCase() === category)
+      return filterItemsByCategory(allForecasts.value, selectedCategory.value)
     })
+
+    const categoryActive = computed(() => selectedCategory.value !== 'all')
+    const serverPage = usePagination(({ page, pageSize }) => api.getDemandForecasts({ page, pageSize }))
+    const localPage = useLocalPagination(forecasts)
+    watch(selectedCategory, () => localPage.reset())
+    const forecastRows = computed(() => (categoryActive.value ? localPage.pagedItems.value : serverPage.items.value))
+    const demandPager = computed(() => (categoryActive.value ? localPage.pager : serverPage.pager))
 
     const loadForecasts = async () => {
       try {
         loading.value = true
         error.value = null
-        allForecasts.value = await api.getDemandForecasts()
+        const [all] = await Promise.all([api.getDemandForecasts(), serverPage.load()])
+        allForecasts.value = all
       } catch (err) {
         error.value = t('demand.loadError', { detail: err.message })
       } finally {
@@ -143,7 +157,7 @@ export default {
     }
 
     const getForecastsByTrend = (trend) => {
-      return forecasts.value.filter(f => f.trend === trend)
+      return filterByField(forecasts.value, 'trend', trend)
     }
 
     const trendGroups = computed(() => [
@@ -152,47 +166,6 @@ export default {
       { trend: 'decreasing', icon: '↓', labelKey: 'demand.decreasingDemand', cardClass: 'decreasing-card', items: getForecastsByTrend('decreasing') }
     ])
 
-    const getChangePercent = (forecast) => {
-      const current = Number(forecast.current_demand)
-      if (!current) return '0.0'
-      const change = ((Number(forecast.forecasted_demand) - current) / current * 100).toFixed(1)
-      return Number(change) > 0 ? `+${change}` : change
-    }
-
-    const getChangeColor = (forecast) => {
-      if (!forecast.current_demand) return '#3b82f6'
-
-      const change = forecast.forecasted_demand - forecast.current_demand
-      const changePercent = Math.abs((change / forecast.current_demand) * 100)
-
-      // If change is within ±2%, consider it stable and show blue
-      if (changePercent <= 2) {
-        return '#3b82f6' // Blue for stable
-      }
-
-      if (change > 0) return '#10b981' // Green for increasing
-      if (change < 0) return '#ef4444' // Red for decreasing
-      return '#3b82f6' // Blue for no change
-    }
-
-    const translatePeriod = (period) => {
-      // Period values like "Next 3 months", "Q1 2025", "30 days", etc.
-      const { currentLocale } = useI18n()
-      if (currentLocale.value === 'ja') {
-        return period
-          .replace(/Next\s+/i, '次の')
-          .replace(/\s+months/i, 'か月')
-          .replace(/\s+month/i, 'か月')
-          .replace(/\s+days/i, '日間')
-          .replace(/\s+day/i, '日')
-          .replace('Q1', '第1四半期')
-          .replace('Q2', '第2四半期')
-          .replace('Q3', '第3四半期')
-          .replace('Q4', '第4四半期')
-      }
-      return period
-    }
-
     onMounted(loadForecasts)
 
     return {
@@ -200,6 +173,8 @@ export default {
       loading,
       error,
       forecasts,
+      forecastRows,
+      demandPager,
       getForecastsByTrend,
       trendGroups,
       isExpanded,

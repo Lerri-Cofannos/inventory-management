@@ -15,7 +15,7 @@
       <template v-else>
         <!-- Quarterly Performance -->
         <CollapsibleCard id="reports.quarterly" :title="t('reports.quarterly.title')">
-          <div class="table-container">
+          <div :class="['table-container', { 'is-loading': quarterlyPager.loading }]">
             <table class="reports-table">
               <thead>
                 <tr>
@@ -27,7 +27,7 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="q in quarterlyData" :key="q.quarter">
+                <tr v-for="q in quarterlyRows" :key="q.quarter">
                   <td><strong>{{ formatQuarter(q.quarter) }}</strong></td>
                   <td>{{ toNumber(q.total_orders) }}</td>
                   <td>{{ formatAmount(q.total_revenue) }}</td>
@@ -41,6 +41,7 @@
               </tbody>
             </table>
           </div>
+          <Pagination :pager="quarterlyPager" />
         </CollapsibleCard>
 
         <!-- Monthly Trends Chart -->
@@ -72,7 +73,7 @@
         <!-- Month-over-Month Comparison -->
         <CollapsibleCard id="reports.monthOverMonth" :title="t('reports.monthOverMonth.title')" :default-open="false">
           <template #summary>{{ t('reports.summary.monthsCount', { count: monthlyData.length }) }}</template>
-          <div class="table-container">
+          <div :class="['table-container', { 'is-loading': monthlyPager.loading }]">
             <table class="reports-table">
               <thead>
                 <tr>
@@ -84,19 +85,19 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(month, index) in monthlyData" :key="month.month">
+                <tr v-for="month in monthlyRows" :key="month.month">
                   <td><strong>{{ formatMonth(month.month) }}</strong></td>
                   <td>{{ toNumber(month.order_count) }}</td>
                   <td>{{ formatAmount(month.revenue) }}</td>
                   <td>
-                    <span v-if="index > 0" :class="getChangeClass(month.revenue, monthlyData[index - 1].revenue)">
-                      {{ getChangeValue(month.revenue, monthlyData[index - 1].revenue) }}
+                    <span v-if="previousMonth(month)" :class="getChangeClass(month.revenue, previousMonth(month).revenue)">
+                      {{ getChangeValue(month.revenue, previousMonth(month).revenue) }}
                     </span>
                     <span v-else>-</span>
                   </td>
                   <td>
-                    <span v-if="index > 0" :class="getChangeClass(month.revenue, monthlyData[index - 1].revenue)">
-                      {{ getGrowthRate(month.revenue, monthlyData[index - 1].revenue) }}
+                    <span v-if="previousMonth(month)" :class="getChangeClass(month.revenue, previousMonth(month).revenue)">
+                      {{ getGrowthRate(month.revenue, previousMonth(month).revenue) }}
                     </span>
                     <span v-else>-</span>
                   </td>
@@ -104,6 +105,7 @@
               </tbody>
             </table>
           </div>
+          <Pagination :pager="monthlyPager" />
         </CollapsibleCard>
       </template>
 
@@ -137,28 +139,32 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrency, formatCurrencyWithDecimals } from '../utils/currency'
+import { formatCurrency, formatCurrencyWithDecimals } from '../pure/currency'
+import {
+  changeClass,
+  findMaxBy,
+  formatChange,
+  formatFulfillment as formatFulfillmentRate,
+  formatGrowthRate,
+  formatMonthLabel,
+  formatQuarterLabel,
+  fulfillmentClass,
+  maxField,
+  previousItem,
+  sumField,
+  toNumber
+} from '../pure/reports'
+import { scaleToPixels } from '../pure/charts'
 import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
 import FloatingTip from '../components/ui/FloatingTip.vue'
 import InfoTip from '../components/ui/InfoTip.vue'
 import Tooltip from '../components/ui/Tooltip.vue'
-
-const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
-
-const toNumber = (value) => {
-  const number = Number(value)
-  return Number.isFinite(number) ? number : 0
-}
-
-const toRate = (value) => {
-  if (value === null || value === undefined || value === '') return null
-  const number = Number(value)
-  return Number.isFinite(number) ? number : null
-}
+import Pagination from '../components/ui/Pagination.vue'
+import { usePagination } from '../composables/usePagination'
 
 export default {
   name: 'Reports',
-  components: { CollapsibleCard, FloatingTip, InfoTip, Tooltip },
+  components: { CollapsibleCard, FloatingTip, InfoTip, Tooltip, Pagination },
   setup() {
     const { t, currentCurrency } = useI18n()
 
@@ -170,6 +176,15 @@ export default {
     const monthlyData = ref([])
     let latestRequestId = 0
 
+    const quarterlyPage = usePagination(({ page, pageSize }) => api.getQuarterlyReports(getCurrentFilters(), { page, pageSize }))
+    const monthlyPage = usePagination(({ page, pageSize }) => api.getMonthlyTrends(getCurrentFilters(), { page, pageSize }))
+    const quarterlyRows = quarterlyPage.items
+    const monthlyRows = monthlyPage.items
+    const quarterlyPager = quarterlyPage.pager
+    const monthlyPager = monthlyPage.pager
+
+    const previousMonth = (month) => previousItem(monthlyData.value, month, 'month')
+
     const loadData = async () => {
       const requestId = ++latestRequestId
       loading.value = true
@@ -177,15 +192,19 @@ export default {
       try {
         const filters = getCurrentFilters()
         // Fetch quarterly and monthly data in parallel
+        quarterlyPage.page.value = 1
+        monthlyPage.page.value = 1
         const [quarterly, monthly] = await Promise.all([
           api.getQuarterlyReports(filters),
-          api.getMonthlyTrends(filters)
+          api.getMonthlyTrends(filters),
+          quarterlyPage.load(),
+          monthlyPage.load()
         ])
-        if (requestId !== latestRequestId) return
+        if (requestId !== latestRequestId) {return}
         quarterlyData.value = Array.isArray(quarterly) ? quarterly : []
         monthlyData.value = Array.isArray(monthly) ? monthly : []
       } catch (err) {
-        if (requestId !== latestRequestId) return
+        if (requestId !== latestRequestId) {return}
         error.value = t('reports.loadError', { message: err.message })
       } finally {
         if (requestId === latestRequestId) {
@@ -202,33 +221,28 @@ export default {
 
     // Calculate total revenue
     const totalRevenue = computed(() => {
-      return monthlyData.value.reduce((sum, month) => sum + toNumber(month.revenue), 0)
+      return sumField(monthlyData.value, 'revenue')
     })
 
     // Calculate average monthly revenue
     const avgMonthlyRevenue = computed(() => {
-      if (monthlyData.value.length === 0) return 0
+      if (monthlyData.value.length === 0) {return 0}
       return totalRevenue.value / monthlyData.value.length
     })
 
     // Calculate total orders
     const totalOrders = computed(() => {
-      return monthlyData.value.reduce((sum, month) => sum + toNumber(month.order_count), 0)
+      return sumField(monthlyData.value, 'order_count')
     })
 
     // Find best quarter
     const bestQuarter = computed(() => {
-      let best = null
-      for (const quarter of quarterlyData.value) {
-        if (best === null || toNumber(quarter.total_revenue) > toNumber(best.total_revenue)) {
-          best = quarter
-        }
-      }
+      const best = findMaxBy(quarterlyData.value, 'total_revenue')
       return best ? formatQuarter(best.quarter) : '-'
     })
 
     const maxMonthlyRevenue = computed(() => {
-      return monthlyData.value.reduce((max, month) => Math.max(max, toNumber(month.revenue)), 0)
+      return maxField(monthlyData.value, 'revenue')
     })
 
     // Amounts are stored in USD and converted to the active currency
@@ -241,77 +255,23 @@ export default {
     }
 
     // Convert "Q1-2025" to a localized label
-    const formatQuarter = (quarter) => {
-      const match = /^Q([1-4])-(\d{4})$/.exec(String(quarter ?? ''))
-      if (!match) return '-'
-      return t('reports.quarterLabel', { quarter: match[1], year: match[2] })
-    }
+    const formatQuarter = (quarter) => formatQuarterLabel(quarter, t)
 
     // Convert YYYY-MM to readable format
-    const formatMonth = (monthStr) => {
-      const match = /^(\d{4})-(\d{2})$/.exec(String(monthStr ?? ''))
-      const monthIndex = match ? Number(match[2]) - 1 : -1
-      if (!match || monthIndex < 0 || monthIndex > 11) return '-'
-      return t('reports.monthLabel', { month: t(`months.${MONTH_KEYS[monthIndex]}`), year: match[1] })
-    }
+    const formatMonth = (monthStr) => formatMonthLabel(monthStr, t)
 
     // Calculate bar height (max height 200px)
-    const getBarHeight = (revenue) => {
-      if (maxMonthlyRevenue.value <= 0) {
-        return 0
-      }
-      return (toNumber(revenue) / maxMonthlyRevenue.value) * 200
-    }
+    const getBarHeight = (revenue) => scaleToPixels(toNumber(revenue), maxMonthlyRevenue.value, 200)
 
-    const formatFulfillment = (rate) => {
-      const value = toRate(rate)
-      return value === null ? '-' : `${value.toFixed(1)}%`
-    }
+    const formatFulfillment = formatFulfillmentRate
 
-    const getFulfillmentClass = (rate) => {
-      const value = toRate(rate)
-      if (value === null) {
-        return 'badge'
-      } else if (value >= 90) {
-        return 'badge success'
-      } else if (value >= 75) {
-        return 'badge warning'
-      } else {
-        return 'badge danger'
-      }
-    }
+    const getFulfillmentClass = fulfillmentClass
 
-    const getChangeValue = (current, previous) => {
-      const change = toNumber(current) - toNumber(previous)
-      if (change === 0) {
-        return formatAmount(0)
-      }
-      const sign = change > 0 ? '+' : '-'
-      return sign + formatAmount(Math.abs(change))
-    }
+    const getChangeValue = (current, previous) => formatChange(current, previous, formatAmount)
 
-    const getChangeClass = (current, previous) => {
-      const change = toNumber(current) - toNumber(previous)
-      if (change > 0) {
-        return 'positive-change'
-      } else if (change < 0) {
-        return 'negative-change'
-      } else {
-        return ''
-      }
-    }
+    const getChangeClass = changeClass
 
-    const getGrowthRate = (current, previous) => {
-      const base = toNumber(previous)
-      if (base === 0) {
-        return t('reports.notApplicable')
-      }
-
-      const rate = ((toNumber(current) - base) / base) * 100
-      const sign = rate > 0 ? '+' : ''
-
-      return sign + rate.toFixed(1) + '%'
-    }
+    const getGrowthRate = (current, previous) => formatGrowthRate(current, previous, t('reports.notApplicable'))
 
     const barTip = ref({ visible: false, x: 0, y: 0, label: '', revenue: '', orders: 0 })
 
@@ -335,11 +295,8 @@ export default {
     }
 
     const peakMonthSummary = computed(() => {
-      let peak = null
-      for (const month of monthlyData.value) {
-        if (peak === null || toNumber(month.revenue) > toNumber(peak.revenue)) peak = month
-      }
-      if (!peak) return ''
+      const peak = findMaxBy(monthlyData.value, 'revenue')
+      if (!peak) {return ''}
       return t('reports.summary.peakMonth', { month: formatMonth(peak.month), amount: formatAmountWhole(peak.revenue) })
     })
 
@@ -353,6 +310,11 @@ export default {
       error,
       quarterlyData,
       monthlyData,
+      quarterlyRows,
+      monthlyRows,
+      quarterlyPager,
+      monthlyPager,
+      previousMonth,
       hasData,
       totalRevenue,
       avgMonthlyRevenue,

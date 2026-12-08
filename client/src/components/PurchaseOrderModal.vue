@@ -160,7 +160,11 @@
 import { ref, reactive, computed, watch } from 'vue'
 import { api } from '../api'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrencyWithDecimals } from '../utils/currency'
+import { formatCurrencyWithDecimals } from '../pure/currency'
+import { backlogShortage } from '../pure/inventory'
+import { buildPurchaseOrderPayload, errorDetail, isPurchaseOrderFormValid } from '../pure/forms'
+import { formatLocaleDate, formatLocaleDateTime } from '../pure/dates'
+import { translatePurchaseOrderStatus } from '../pure/labels'
 
 const { t, currentLocale, currentCurrency, translateProductName } = useI18n()
 
@@ -200,19 +204,9 @@ const loadError = ref(null)
 
 let requestId = 0
 
-const shortage = computed(() => {
-  if (!props.backlogItem) return 0
-  return props.backlogItem.quantity_needed - props.backlogItem.quantity_available
-})
+const shortage = computed(() => backlogShortage(props.backlogItem))
 
-const isFormValid = computed(() => {
-  const quantityValid = Number.isInteger(form.quantity) && form.quantity > 0
-  const unitCostValid = typeof form.unitCost === 'number' && Number.isFinite(form.unitCost) && form.unitCost >= 0
-  return form.supplierName.trim() !== '' &&
-         quantityValid &&
-         unitCostValid &&
-         form.expectedDeliveryDate !== ''
-})
+const isFormValid = computed(() => isPurchaseOrderFormValid(form))
 
 const close = () => {
   emit('close')
@@ -222,32 +216,12 @@ const formatMoney = (amount) => {
   return formatCurrencyWithDecimals(amount, currentCurrency.value, 2)
 }
 
-const formatDateOnly = (dateString) => {
-  if (!dateString) return '-'
-  const date = new Date(`${dateString}T00:00:00`)
-  if (isNaN(date.getTime())) return '-'
-  return date.toLocaleDateString(dateLocale.value, { year: 'numeric', month: 'short', day: 'numeric' })
-}
+const formatDateOnly = (dateString) =>
+  formatLocaleDate(dateString, currentLocale.value, { year: 'numeric', month: 'short', day: 'numeric' }, true)
 
-const formatDateTime = (dateString) => {
-  if (!dateString) return '-'
-  const date = new Date(dateString)
-  if (isNaN(date.getTime())) return '-'
-  return date.toLocaleString(dateLocale.value, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-}
+const formatDateTime = (dateString) => formatLocaleDateTime(dateString, currentLocale.value)
 
-const translateStatus = (status) => {
-  const statusMap = {
-    pending: t('purchaseOrder.statuses.pending')
-  }
-  return statusMap[status?.toLowerCase()] || status
-}
+const translateStatus = (status) => translatePurchaseOrderStatus(status, t)
 
 const loadPurchaseOrder = async () => {
   const currentRequest = requestId
@@ -255,11 +229,11 @@ const loadPurchaseOrder = async () => {
   loadError.value = null
   try {
     const data = await api.getPurchaseOrderByBacklogItem(props.backlogItem.id)
-    if (currentRequest === requestId) purchaseOrder.value = data
+    if (currentRequest === requestId) {purchaseOrder.value = data}
   } catch (err) {
-    if (currentRequest === requestId) loadError.value = t('purchaseOrder.loadError')
+    if (currentRequest === requestId) {loadError.value = t('purchaseOrder.loadError')}
   } finally {
-    if (currentRequest === requestId) loading.value = false
+    if (currentRequest === requestId) {loading.value = false}
   }
 }
 
@@ -283,23 +257,15 @@ const initialize = () => {
 }
 
 const handleSubmit = async () => {
-  if (!isFormValid.value || submitting.value) return
+  if (!isFormValid.value || submitting.value) {return}
 
   submitting.value = true
   submitError.value = null
   try {
-    const created = await api.createPurchaseOrder({
-      backlog_item_id: props.backlogItem.id,
-      supplier_name: form.supplierName.trim(),
-      quantity: form.quantity,
-      unit_cost: form.unitCost,
-      expected_delivery_date: form.expectedDeliveryDate,
-      notes: form.notes.trim() || null
-    })
+    const created = await api.createPurchaseOrder(buildPurchaseOrderPayload(props.backlogItem.id, form))
     emit('po-created', created)
   } catch (err) {
-    const detail = err.response?.data?.detail
-    submitError.value = typeof detail === 'string' ? detail : t('purchaseOrder.submitError')
+    submitError.value = errorDetail(err, t('purchaseOrder.submitError'))
   } finally {
     submitting.value = false
   }
@@ -308,7 +274,7 @@ const handleSubmit = async () => {
 watch(
   [() => props.isOpen, () => props.mode, () => props.backlogItem],
   ([open]) => {
-    if (open) initialize()
+    if (open) {initialize()}
   }
 )
 </script>

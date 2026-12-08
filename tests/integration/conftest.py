@@ -1,17 +1,42 @@
 """
 Pytest configuration and fixtures for backend API tests.
 """
-import sys
-from pathlib import Path
+import copy
 
+import main
+import mock_data
 import pytest
 from fastapi.testclient import TestClient
-
-# Add server directory to path
-server_path = Path(__file__).parent.parent.parent / "server"
-sys.path.insert(0, str(server_path))
-
 from main import app
+
+SHARED_DATA_LISTS = (
+    "inventory_items",
+    "orders",
+    "demand_forecasts",
+    "backlog_items",
+    "purchase_orders",
+    "recent_transactions",
+    "monthly_spending",
+    "category_spending",
+)
+APP_STATE_LISTS = ("tasks", "restocking_orders")
+APP_STATE_COUNTERS = ("task_seq", "po_seq")
+
+
+@pytest.fixture(autouse=True)
+def isolate_in_memory_state():
+    """Snapshot every mutable in-memory collection and restore it after each test.
+
+    Lists are restored in place so modules that imported them by reference see the restore.
+    """
+    lists = [getattr(mock_data, name) for name in SHARED_DATA_LISTS]
+    lists += [getattr(main, name) for name in APP_STATE_LISTS if hasattr(main, name)]
+    snapshots = [(lst, copy.deepcopy(lst)) for lst in lists]
+    counters = {name: main.sequences[name] for name in APP_STATE_COUNTERS}
+    yield
+    for lst, snapshot in snapshots:
+        lst[:] = snapshot
+    main.sequences.update(counters)
 
 
 @pytest.fixture

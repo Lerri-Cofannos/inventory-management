@@ -12,10 +12,10 @@ const props = defineProps({
 const slots = useSlots()
 const { isOpen, toggle } = usePersistentToggle(props.id, props.defaultOpen)
 const rendered = ref(isOpen.value)
-const bodyId = `collapse-body-${props.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`
+const bodyId = `collapse-body-${props.id.replaceAll(/[^a-zA-Z0-9_-]/ug, '-')}`
 
 watch(isOpen, (open) => {
-  if (open) rendered.value = true
+  if (open) {rendered.value = true}
 })
 </script>
 

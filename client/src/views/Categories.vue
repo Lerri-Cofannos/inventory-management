@@ -171,7 +171,18 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrency } from '../utils/currency'
+import { formatCurrency } from '../pure/currency'
+import { translateCategoryName } from '../pure/labels'
+import {
+  averageHealth,
+  buildCategoryChartRows,
+  clampPercent,
+  coverageColor,
+  coverageGaugeWidth,
+  growthClass,
+  healthColor,
+  moneyBarWidth
+} from '../pure/charts'
 import Tooltip from '../components/ui/Tooltip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
 import FloatingTip from '../components/ui/FloatingTip.vue'
@@ -187,21 +198,10 @@ const insights = ref([])
 const expandedId = ref(null)
 
 const ringCirc = 2 * Math.PI * 26
-const clamp = (n) => Math.max(0, Math.min(100, Number(n) || 0))
+const clamp = clampPercent
 
-const translateCategory = (name) => {
-  const map = {
-    'Circuit Boards': t('categories.circuitBoards'),
-    'Sensors': t('categories.sensors'),
-    'Actuators': t('categories.actuators'),
-    'Controllers': t('categories.controllers'),
-    'Power Supplies': t('categories.powerSupplies')
-  }
-  return map[name] || name
-}
+const translateCategory = (name) => translateCategoryName(name, t)
 
-const healthColor = (status) => ({ healthy: '#16a34a', watch: '#ca8a04', critical: '#dc2626' }[status] || '#64748b')
-const growthClass = (pct) => (pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat')
 const toggle = (id) => { expandedId.value = expandedId.value === id ? null : id }
 
 const tip = ref({ visible: false, x: 0, y: 0, text: '' })
@@ -211,9 +211,8 @@ const showTip = (e, row, key, value) => {
 const moveTip = (e) => { tip.value.x = e.clientX; tip.value.y = e.clientY }
 const hideTip = () => { tip.value.visible = false }
 
-const moneyW = (ins, v) => Math.max(2, (v / Math.max(1, ins.stock_value, ins.revenue)) * 100)
-const gaugeW = (ins) => Math.min(100, (Math.max(0, ins.stock_coverage_ratio) / 3) * 100)
-const coverageColor = (r) => (r < 1 ? 'var(--danger)' : r < 1.5 ? 'var(--warning)' : 'var(--success)')
+const moneyW = moneyBarWidth
+const gaugeW = coverageGaugeWidth
 const healthTip = (ins) => `${t('categoriesPage.health')}: ${ins.health_score}/100 - ${t('categoriesPage.healthStatus.' + ins.health_status)}`
 const abcTip = (ins) => t('categoriesPage.abcClass', { cls: ins.category.abc_class })
 const lowStockTip = (ins) => `${t('categoriesPage.lowStockSkus')}: ${ins.low_stock_skus.join(', ')}`
@@ -222,10 +221,7 @@ const moneyTip = (ins) => `${t('categoriesPage.stockValue')}: ${formatMoney(ins.
 const growthTip = (ins) => `${t('categoriesPage.forecastGrowth')}: ${ins.forecast_growth_pct.toFixed(1)}% (${t('categoriesPage.trend.' + ins.demand_trend)})`
 
 const totalStockValue = computed(() => insights.value.reduce((s, i) => s + i.stock_value, 0))
-const avgHealth = computed(() => {
-  if (!insights.value.length) return 0
-  return Math.round(insights.value.reduce((s, i) => s + i.health_score, 0) / insights.value.length)
-})
+const avgHealth = computed(() => averageHealth(insights.value))
 const criticalCount = computed(() => insights.value.filter(i => i.health_status === 'critical').length)
 
 const labelW = 130
@@ -235,18 +231,7 @@ const rowH = 44
 const chartH = computed(() => Math.max(1, insights.value.length) * rowH + 8)
 const rowY = (i) => i * rowH + 4
 
-const chartRows = computed(() => {
-  const max = Math.max(1, ...insights.value.map(i => Math.max(i.stock_value, i.revenue)))
-  return insights.value.map(i => ({
-    id: i.category.id,
-    name: i.category.name,
-    color: i.category.color,
-    stock: i.stock_value,
-    revenue: i.revenue,
-    stockW: (i.stock_value / max) * barMax,
-    revenueW: (i.revenue / max) * barMax
-  }))
-})
+const chartRows = computed(() => buildCategoryChartRows(insights.value, barMax))
 
 const loadData = async () => {
   try {

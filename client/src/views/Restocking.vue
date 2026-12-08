@@ -61,7 +61,7 @@
       <div v-else-if="recommendation.items.length === 0" class="loading">
         {{ t('restockingPage.noItems') }}
       </div>
-      <div v-else class="table-container">
+      <div v-else :class="['table-container', { 'is-loading': rowsPager.loading }]">
         <table>
           <thead>
             <tr>
@@ -73,7 +73,7 @@
             </tr>
           </thead>
           <tbody>
-            <template v-for="item in recommendation.items" :key="item.item_sku">
+            <template v-for="item in rowsPage.items.value" :key="item.item_sku">
               <tr>
                 <td><strong>{{ item.item_sku }}</strong></td>
                 <td><TruncatedText :text="translateProductName(item.item_name)" max-width="320px" /></td>
@@ -105,6 +105,7 @@
           </tbody>
         </table>
       </div>
+      <Pagination v-if="!loading && recommendation.items.length > 0" :pager="rowsPager" />
     </CollapsibleCard>
   </div>
 </template>
@@ -113,12 +114,17 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '../api'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrency } from '../utils/currency'
+import { formatCurrency } from '../pure/currency'
+import { translateCategoryName } from '../pure/labels'
+import { formatLocaleDate } from '../pure/dates'
+import { buildRestockPayload, canSubmitRestock, errorDetail, parseMoneyNumber } from '../pure/forms'
 import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
 import Tooltip from '../components/ui/Tooltip.vue'
 import InfoTip from '../components/ui/InfoTip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
 import ExpandToggle from '../components/ui/ExpandToggle.vue'
+import Pagination from '../components/ui/Pagination.vue'
+import { usePagination } from '../composables/usePagination'
 import { useExpandableRows } from '../composables/useDisclosure'
 
 const { t, currentCurrency, currentLocale, translateProductName } = useI18n()
@@ -132,69 +138,51 @@ const submitting = ref(false)
 const error = ref(null)
 const confirmation = ref(null)
 
+const rowsPage = usePagination(({ page, pageSize }) => api.getRestockRecommendations(budget.value, { page, pageSize }))
+const rowsPager = rowsPage.pager
+
 let debounceTimer = null
 let requestId = 0
 
-const canSubmit = computed(() => recommendation.value.items.length > 0 && !submitting.value && !loading.value && !confirmation.value)
+const canSubmit = computed(() => canSubmitRestock({ itemCount: recommendation.value.items.length, submitting: submitting.value, loading: loading.value, confirmation: confirmation.value }))
 
-const categoryKeys = {
-  'Circuit Boards': 'circuitBoards',
-  'Sensors': 'sensors',
-  'Actuators': 'actuators',
-  'Controllers': 'controllers',
-  'Power Supplies': 'powerSupplies'
-}
-
-const translateCategory = (category) => {
-  const key = categoryKeys[category]
-  return key ? t(`categories.${key}`) : category
-}
+const translateCategory = (category) => translateCategoryName(category, t)
 
 const formatMoney = (value) => {
-  const num = Number(value)
-  if (isNaN(num)) return '-'
+  const num = parseMoneyNumber(value)
+  if (num === null) {return '-'}
   return formatCurrency(num, currentCurrency.value)
 }
 
-const formatDate = (dateString) => {
-  const date = new Date(`${dateString}T00:00:00`)
-  if (isNaN(date.getTime())) return '-'
-  const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-  return date.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' })
-}
+const formatDate = (dateString) =>
+  formatLocaleDate(dateString, currentLocale.value, { year: 'numeric', month: 'short', day: 'numeric' }, true)
 
 const loadRecommendations = async () => {
   const current = ++requestId
   loading.value = true
   error.value = null
   try {
-    const data = await api.getRestockRecommendations(budget.value)
-    if (current !== requestId) return
+    rowsPage.page.value = 1
+    const [data] = await Promise.all([api.getRestockRecommendations(budget.value), rowsPage.load()])
+    if (current !== requestId) {return}
     recommendation.value = data
   } catch (err) {
-    if (current !== requestId) return
+    if (current !== requestId) {return}
     error.value = t('restockingPage.errors.loadRecommendations', { detail: err.response?.data?.detail || err.message })
   } finally {
-    if (current === requestId) loading.value = false
+    if (current === requestId) {loading.value = false}
   }
 }
 
 const placeOrder = async () => {
-  if (!canSubmit.value) return
+  if (!canSubmit.value) {return}
   submitting.value = true
   error.value = null
   confirmation.value = null
   try {
-    confirmation.value = await api.placeRestockOrder({
-      budget: budget.value,
-      items: recommendation.value.items.map(item => ({
-        item_sku: item.item_sku,
-        quantity: item.quantity
-      }))
-    })
+    confirmation.value = await api.placeRestockOrder(buildRestockPayload(budget.value, recommendation.value.items))
   } catch (err) {
-    const detail = err.response?.data?.detail
-    error.value = t('restockingPage.errors.placeOrder', { detail: typeof detail === 'string' ? detail : err.message })
+    error.value = t('restockingPage.errors.placeOrder', { detail: errorDetail(err, err.message) })
   } finally {
     submitting.value = false
   }

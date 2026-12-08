@@ -13,16 +13,16 @@ const el = ref(null)
 const pos = ref({ top: 0, left: 0 })
 
 const update = async () => {
-  if (!props.visible) return
+  if (!props.visible) {return}
   await nextTick()
   const node = el.value
   const w = node ? node.offsetWidth : 0
   const h = node ? node.offsetHeight : 0
   let left = props.x + OFFSET
   let top = props.y - OFFSET - h
-  if (left + w > window.innerWidth - MARGIN) left = props.x - OFFSET - w
+  if (left + w > window.innerWidth - MARGIN) {left = props.x - OFFSET - w}
   left = Math.max(MARGIN, Math.min(left, window.innerWidth - w - MARGIN))
-  if (top < MARGIN) top = props.y + OFFSET
+  if (top < MARGIN) {top = props.y + OFFSET}
   top = Math.max(MARGIN, Math.min(top, window.innerHeight - h - MARGIN))
   pos.value = { top, left }
 }

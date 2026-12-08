@@ -12,7 +12,7 @@ const truncated = ref(false)
 
 const check = () => {
   const node = el.value
-  truncated.value = !!node && node.scrollWidth > node.clientWidth
+  truncated.value = Boolean(node) && node.scrollWidth > node.clientWidth
 }
 </script>
 

@@ -1,51 +1,54 @@
-from fastapi import FastAPI, HTTPException
+from datetime import datetime
+from typing import Any, Generic, TypeVar
+
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from typing import List, Optional
-from datetime import datetime, timedelta
+from mock_data import (
+    backlog_items,
+    categories,
+    category_spending,
+    demand_forecasts,
+    inventory_items,
+    monthly_spending,
+    orders,
+    purchase_orders,
+    recent_transactions,
+    spending_summary,
+)
+from pure.dashboard import dashboard_summary
+from pure.errors import DomainError
+from pure.filters import apply_filters, filter_orders, find_by
+from pure.insights import category_insights
+from pure.pagination import Paginated, paginate
+from pure.purchasing import (
+    PurchaseOrderDraft,
+    annotate_backlog,
+    build_purchase_order,
+    validate_purchase_order,
+)
+from pure.reports import monthly_trends, quarterly_reports
+from pure.restocking import build_restock_order, lead_times_by_category, recommendation_response
+from pure.tasks import build_task, toggled_status, validate_task
 from pydantic import BaseModel
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, categories
 
 app = FastAPI(title="Factory Inventory Management System")
 
-# Quarter mapping for date filtering
-QUARTER_MAP = {
-    'Q1-2025': ['2025-01', '2025-02', '2025-03'],
-    'Q2-2025': ['2025-04', '2025-05', '2025-06'],
-    'Q3-2025': ['2025-07', '2025-08', '2025-09'],
-    'Q4-2025': ['2025-10', '2025-11', '2025-12']
-}
+def http_error(error: DomainError) -> HTTPException:
+    return HTTPException(status_code=error.status_code, detail=error.detail)
 
-def filter_by_month(items: list, month: Optional[str]) -> list:
-    """Filter items by month/quarter based on order_date field"""
-    if not month or month == 'all':
-        return items
+T = TypeVar("T")
 
-    if month.startswith('Q'):
-        # Handle quarters
-        if month in QUARTER_MAP:
-            months = QUARTER_MAP[month]
-            return [item for item in items if any(m in item.get('order_date', '') for m in months)]
-    else:
-        # Direct month match
-        return [item for item in items if month in item.get('order_date', '')]
+class Page(BaseModel, Generic[T]):
+    items: list[T]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
 
-    return items
+RecordsResponse = list[dict[str, Any]] | Page[dict[str, Any]]
 
-def apply_filters(items: list, warehouse: Optional[str] = None, category: Optional[str] = None,
-                 status: Optional[str] = None) -> list:
-    """Apply common filters to a list of items"""
-    filtered = items
-
-    if warehouse and warehouse != 'all':
-        filtered = [item for item in filtered if item.get('warehouse') == warehouse]
-
-    if category and category != 'all':
-        filtered = [item for item in filtered if item.get('category', '').lower() == category.lower()]
-
-    if status and status != 'all':
-        filtered = [item for item in filtered if item.get('status', '').lower() == status.lower()]
-
-    return filtered
+PageParam = Query(default=None, ge=1)
+PageSizeParam = Query(default=10, ge=1, le=100)
 
 # CORS middleware
 app.add_middleware(
@@ -73,14 +76,14 @@ class Order(BaseModel):
     id: str
     order_number: str
     customer: str
-    items: List[dict]
+    items: list[dict]
     status: str
     order_date: str
     expected_delivery: str
     total_value: float
-    actual_delivery: Optional[str] = None
-    warehouse: Optional[str] = None
-    category: Optional[str] = None
+    actual_delivery: str | None = None
+    warehouse: str | None = None
+    category: str | None = None
 
 class DemandForecast(BaseModel):
     id: str
@@ -102,7 +105,7 @@ class BacklogItem(BaseModel):
     quantity_available: int
     days_delayed: int
     priority: str
-    has_purchase_order: Optional[bool] = False
+    has_purchase_order: bool | None = False
 
 class PurchaseOrder(BaseModel):
     id: str
@@ -113,7 +116,7 @@ class PurchaseOrder(BaseModel):
     expected_delivery_date: str
     status: str
     created_date: str
-    notes: Optional[str] = None
+    notes: str | None = None
 
 class CreatePurchaseOrderRequest(BaseModel):
     backlog_item_id: str
@@ -121,212 +124,126 @@ class CreatePurchaseOrderRequest(BaseModel):
     quantity: int
     unit_cost: float
     expected_delivery_date: str
-    notes: Optional[str] = None
+    notes: str | None = None
 
 # API endpoints
 @app.get("/")
-def root():
+def root() -> dict[str, str]:
     return {"message": "Factory Inventory Management System API", "version": "1.0.0"}
 
-@app.get("/api/inventory", response_model=List[InventoryItem])
+@app.get("/api/inventory", response_model=list[InventoryItem] | Page[InventoryItem])
 def get_inventory(
-    warehouse: Optional[str] = None,
-    category: Optional[str] = None
-):
+    warehouse: str | None = None,
+    category: str | None = None,
+    page: int | None = PageParam,
+    page_size: int = PageSizeParam
+) -> Paginated:
     """Get all inventory items with optional filtering"""
-    return apply_filters(inventory_items, warehouse, category)
+    return paginate(apply_filters(inventory_items, warehouse, category), page, page_size)
 
 @app.get("/api/inventory/{item_id}", response_model=InventoryItem)
-def get_inventory_item(item_id: str):
+def get_inventory_item(item_id: str) -> dict:
     """Get a specific inventory item"""
-    item = next((item for item in inventory_items if item["id"] == item_id), None)
+    item = find_by(inventory_items, "id", item_id)
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
     return item
 
-@app.get("/api/orders", response_model=List[Order])
+@app.get("/api/orders", response_model=list[Order] | Page[Order])
 def get_orders(
-    warehouse: Optional[str] = None,
-    category: Optional[str] = None,
-    status: Optional[str] = None,
-    month: Optional[str] = None
-):
+    warehouse: str | None = None,
+    category: str | None = None,
+    status: str | None = None,
+    month: str | None = None,
+    page: int | None = PageParam,
+    page_size: int = PageSizeParam
+) -> Paginated:
     """Get all orders with optional filtering"""
-    filtered_orders = apply_filters(orders, warehouse, category, status)
-    filtered_orders = filter_by_month(filtered_orders, month)
-    return filtered_orders
+    return paginate(filter_orders(orders, warehouse, category, status, month), page, page_size)
 
 @app.get("/api/orders/{order_id}", response_model=Order)
-def get_order(order_id: str):
+def get_order(order_id: str) -> dict:
     """Get a specific order"""
-    order = next((order for order in orders if order["id"] == order_id), None)
+    order = find_by(orders, "id", order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     return order
 
-@app.get("/api/demand", response_model=List[DemandForecast])
-def get_demand_forecasts():
+@app.get("/api/demand", response_model=list[DemandForecast] | Page[DemandForecast])
+def get_demand_forecasts(page: int | None = PageParam, page_size: int = PageSizeParam) -> Paginated:
     """Get demand forecasts"""
-    return demand_forecasts
+    return paginate(demand_forecasts, page, page_size)
 
-@app.get("/api/backlog", response_model=List[BacklogItem])
-def get_backlog():
+@app.get("/api/backlog", response_model=list[BacklogItem] | Page[BacklogItem])
+def get_backlog(page: int | None = PageParam, page_size: int = PageSizeParam) -> Paginated:
     """Get backlog items with purchase order status"""
-    # Add has_purchase_order flag to each backlog item
-    result = []
-    for item in backlog_items:
-        item_dict = dict(item)
-        # Check if this backlog item has a purchase order
-        has_po = any(po["backlog_item_id"] == item["id"] for po in purchase_orders)
-        item_dict["has_purchase_order"] = has_po
-        result.append(item_dict)
-    return result
+    return paginate(annotate_backlog(backlog_items, purchase_orders), page, page_size)
 
 @app.get("/api/dashboard/summary")
 def get_dashboard_summary(
-    warehouse: Optional[str] = None,
-    category: Optional[str] = None,
-    status: Optional[str] = None,
-    month: Optional[str] = None
-):
+    warehouse: str | None = None,
+    category: str | None = None,
+    status: str | None = None,
+    month: str | None = None
+) -> dict[str, Any]:
     """Get summary statistics for dashboard with optional filtering"""
     # Filter inventory
     filtered_inventory = apply_filters(inventory_items, warehouse, category)
 
     # Filter orders
-    filtered_orders = apply_filters(orders, warehouse, category, status)
-    filtered_orders = filter_by_month(filtered_orders, month)
+    filtered_orders = filter_orders(orders, warehouse, category, status, month)
 
-    total_inventory_value = sum(item["quantity_on_hand"] * item["unit_cost"] for item in filtered_inventory)
-    low_stock_items = len([item for item in filtered_inventory if item["quantity_on_hand"] <= item["reorder_point"]])
-    pending_orders = len([order for order in filtered_orders if order["status"] in ["Processing", "Backordered"]])
-    total_backlog_items = len(backlog_items)
-
-    return {
-        "total_inventory_value": round(total_inventory_value, 2),
-        "low_stock_items": low_stock_items,
-        "pending_orders": pending_orders,
-        "total_backlog_items": total_backlog_items,
-        "total_orders_value": sum(order["total_value"] for order in filtered_orders)
-    }
+    return dashboard_summary(filtered_inventory, filtered_orders, len(backlog_items))
 
 @app.get("/api/spending/summary")
-def get_spending_summary():
+def get_spending_summary() -> dict[str, Any]:
     """Get spending summary statistics"""
     return spending_summary
 
 @app.get("/api/spending/monthly")
-def get_monthly_spending():
+def get_monthly_spending() -> list[dict[str, Any]]:
     """Get monthly spending breakdown"""
     return monthly_spending
 
 @app.get("/api/spending/categories")
-def get_category_spending():
+def get_category_spending() -> list[dict[str, Any]]:
     """Get spending by category"""
     return category_spending
 
-@app.get("/api/spending/transactions")
-def get_recent_transactions():
+@app.get("/api/spending/transactions", response_model=RecordsResponse)
+def get_recent_transactions(
+    page: int | None = PageParam, page_size: int = PageSizeParam
+) -> Paginated:
     """Get recent transactions"""
-    return recent_transactions
+    return paginate(recent_transactions, page, page_size)
 
-@app.get("/api/reports/quarterly")
+@app.get("/api/reports/quarterly", response_model=RecordsResponse)
 def get_quarterly_reports(
-    warehouse: Optional[str] = None,
-    category: Optional[str] = None,
-    status: Optional[str] = None,
-    month: Optional[str] = None
-):
+    warehouse: str | None = None,
+    category: str | None = None,
+    status: str | None = None,
+    month: str | None = None,
+    page: int | None = PageParam,
+    page_size: int = PageSizeParam
+) -> Paginated:
     """Get quarterly performance reports with optional filtering"""
-    # Calculate quarterly statistics from orders
-    quarters = {}
-    filtered_orders = apply_filters(orders, warehouse, category, status)
-    filtered_orders = filter_by_month(filtered_orders, month)
+    filtered_orders = filter_orders(orders, warehouse, category, status, month)
+    return paginate(quarterly_reports(filtered_orders), page, page_size)
 
-    for order in filtered_orders:
-        order_date = order.get('order_date', '')
-        # Determine quarter
-        if '2025-01' in order_date or '2025-02' in order_date or '2025-03' in order_date:
-            quarter = 'Q1-2025'
-        elif '2025-04' in order_date or '2025-05' in order_date or '2025-06' in order_date:
-            quarter = 'Q2-2025'
-        elif '2025-07' in order_date or '2025-08' in order_date or '2025-09' in order_date:
-            quarter = 'Q3-2025'
-        elif '2025-10' in order_date or '2025-11' in order_date or '2025-12' in order_date:
-            quarter = 'Q4-2025'
-        else:
-            continue
-
-        if quarter not in quarters:
-            quarters[quarter] = {
-                'quarter': quarter,
-                'total_orders': 0,
-                'total_revenue': 0,
-                'delivered_orders': 0,
-                'avg_order_value': 0
-            }
-
-        quarters[quarter]['total_orders'] += 1
-        quarters[quarter]['total_revenue'] += order.get('total_value', 0)
-        if order.get('status') == 'Delivered':
-            quarters[quarter]['delivered_orders'] += 1
-
-    # Calculate averages and fulfillment rate
-    result = []
-    for q, data in quarters.items():
-        data['total_revenue'] = round(data['total_revenue'], 2)
-        if data['total_orders'] > 0:
-            data['avg_order_value'] = round(data['total_revenue'] / data['total_orders'], 2)
-            data['fulfillment_rate'] = round((data['delivered_orders'] / data['total_orders']) * 100, 1)
-        result.append(data)
-
-    # Sort by quarter
-    result.sort(key=lambda x: x['quarter'])
-    return result
-
-@app.get("/api/reports/monthly-trends")
+@app.get("/api/reports/monthly-trends", response_model=RecordsResponse)
 def get_monthly_trends(
-    warehouse: Optional[str] = None,
-    category: Optional[str] = None,
-    status: Optional[str] = None,
-    month: Optional[str] = None
-):
+    warehouse: str | None = None,
+    category: str | None = None,
+    status: str | None = None,
+    month: str | None = None,
+    page: int | None = PageParam,
+    page_size: int = PageSizeParam
+) -> Paginated:
     """Get month-over-month trends with optional filtering"""
-    months = {}
-    filtered_orders = apply_filters(orders, warehouse, category, status)
-    filtered_orders = filter_by_month(filtered_orders, month)
+    filtered_orders = filter_orders(orders, warehouse, category, status, month)
+    return paginate(monthly_trends(filtered_orders), page, page_size)
 
-    for order in filtered_orders:
-        order_date = order.get('order_date', '')
-        if not order_date:
-            continue
-
-        # Extract month (format: YYYY-MM-DD)
-        month_key = order_date[:7]  # Gets YYYY-MM
-
-        if month_key not in months:
-            months[month_key] = {
-                'month': month_key,
-                'order_count': 0,
-                'revenue': 0,
-                'delivered_count': 0
-            }
-
-        months[month_key]['order_count'] += 1
-        months[month_key]['revenue'] += order.get('total_value', 0)
-        if order.get('status') == 'Delivered':
-            months[month_key]['delivered_count'] += 1
-
-    # Convert to list and sort
-    result = list(months.values())
-    for entry in result:
-        entry['revenue'] = round(entry['revenue'], 2)
-    result.sort(key=lambda x: x['month'])
-    return result
-
-CATEGORY_LEAD_TIME_DAYS = {c['name']: c['lead_time_days'] for c in categories}
-DEFAULT_LEAD_TIME_DAYS = 14
-TREND_PRIORITY = {'increasing': 0, 'stable': 1, 'decreasing': 2}
+CATEGORY_LEAD_TIME_DAYS = lead_times_by_category(categories)
 
 restocking_orders: list = []
 
@@ -343,7 +260,13 @@ class RestockRecommendationResponse(BaseModel):
     budget: float
     total_cost: float
     remaining_budget: float
-    items: List[RestockRecommendation]
+    items: list[RestockRecommendation]
+
+class PagedRestockRecommendationResponse(RestockRecommendationResponse):
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
 
 class RestockOrderItem(BaseModel):
     item_sku: str
@@ -351,7 +274,7 @@ class RestockOrderItem(BaseModel):
 
 class RestockOrderRequest(BaseModel):
     budget: float
-    items: List[RestockOrderItem]
+    items: list[RestockOrderItem]
 
 class RestockOrder(BaseModel):
     id: str
@@ -361,202 +284,130 @@ class RestockOrder(BaseModel):
     lead_time_days: int
     status: str
     total_cost: float
-    items: List[RestockRecommendation]
+    items: list[RestockRecommendation]
 
-def lead_time_for(category: str) -> int:
-    return CATEGORY_LEAD_TIME_DAYS.get(category, DEFAULT_LEAD_TIME_DAYS)
-
-def build_recommendations(budget: float) -> List[dict]:
-    candidates = [f for f in demand_forecasts if f['forecasted_demand'] > f['current_demand']]
-    candidates.sort(key=lambda f: (TREND_PRIORITY.get(f['trend'], 3), -(f['forecasted_demand'] - f['current_demand'])))
-    remaining = budget
-    items = []
-    for f in candidates:
-        shortfall = f['forecasted_demand'] - f['current_demand']
-        quantity = min(shortfall, int(remaining // f['unit_cost']))
-        if quantity <= 0:
-            continue
-        total = round(quantity * f['unit_cost'], 2)
-        remaining -= total
-        items.append({
-            'item_sku': f['item_sku'],
-            'item_name': f['item_name'],
-            'category': f['category'],
-            'quantity': quantity,
-            'unit_cost': f['unit_cost'],
-            'total_cost': total,
-            'lead_time_days': lead_time_for(f['category']),
-        })
-    return items
-
-@app.get("/api/restocking/recommendations", response_model=RestockRecommendationResponse)
-def get_restock_recommendations(budget: float):
+@app.get(
+    "/api/restocking/recommendations",
+    response_model=PagedRestockRecommendationResponse | RestockRecommendationResponse,
+)
+def get_restock_recommendations(
+    budget: float, page: int | None = PageParam, page_size: int = PageSizeParam
+) -> dict[str, Any]:
     """Recommend restock items from the demand forecast within a budget"""
-    if budget < 0:
-        raise HTTPException(status_code=400, detail="Budget must be non-negative")
-    items = build_recommendations(budget)
-    total = round(sum(i['total_cost'] for i in items), 2)
-    return {'budget': budget, 'total_cost': total, 'remaining_budget': round(budget - total, 2), 'items': items}
+    try:
+        response = recommendation_response(demand_forecasts, budget, CATEGORY_LEAD_TIME_DAYS)
+    except DomainError as e:
+        raise http_error(e) from e
+    if page is not None:
+        response.update(paginate(response["items"], page, page_size))
+    return response
 
-@app.get("/api/restocking/orders", response_model=List[RestockOrder])
-def get_restock_orders():
+@app.get("/api/restocking/orders", response_model=list[RestockOrder] | Page[RestockOrder])
+def get_restock_orders(page: int | None = PageParam, page_size: int = PageSizeParam) -> Paginated:
     """Get submitted restocking orders, newest first"""
-    return list(reversed(restocking_orders))
+    return paginate(list(reversed(restocking_orders)), page, page_size)
 
 @app.post("/api/restocking/orders", response_model=RestockOrder, status_code=201)
-def create_restock_order(request: RestockOrderRequest):
+def create_restock_order(request: RestockOrderRequest) -> dict:
     """Submit a restocking order"""
-    if not request.items:
-        raise HTTPException(status_code=400, detail="Order must contain at least one item")
-    forecasts = {f['item_sku']: f for f in demand_forecasts}
-    items = []
-    for req in request.items:
-        f = forecasts.get(req.item_sku)
-        if not f:
-            raise HTTPException(status_code=400, detail=f"Unknown SKU {req.item_sku}")
-        if req.quantity <= 0:
-            raise HTTPException(status_code=400, detail=f"Quantity for {req.item_sku} must be positive")
-        items.append({
-            'item_sku': f['item_sku'],
-            'item_name': f['item_name'],
-            'category': f['category'],
-            'quantity': req.quantity,
-            'unit_cost': f['unit_cost'],
-            'total_cost': round(req.quantity * f['unit_cost'], 2),
-            'lead_time_days': lead_time_for(f['category']),
-        })
-    total = round(sum(i['total_cost'] for i in items), 2)
-    if total > request.budget:
-        raise HTTPException(status_code=400, detail="Order total exceeds budget")
-    lead_time = max(i['lead_time_days'] for i in items)
-    now = datetime.now()
-    seq = len(restocking_orders) + 1
-    order = {
-        'id': f"RST-{seq}",
-        'order_number': f"RST-{now.year}-{seq:04d}",
-        'submitted_date': now.strftime('%Y-%m-%dT%H:%M:%S'),
-        'expected_delivery': (now + timedelta(days=lead_time)).strftime('%Y-%m-%d'),
-        'lead_time_days': lead_time,
-        'status': 'Submitted',
-        'total_cost': total,
-        'items': items,
-    }
+    requested = [{"item_sku": i.item_sku, "quantity": i.quantity} for i in request.items]
+    try:
+        order = build_restock_order(
+            requested, request.budget, demand_forecasts, CATEGORY_LEAD_TIME_DAYS,
+            len(restocking_orders) + 1, datetime.now().astimezone(),
+        )
+    except DomainError as e:
+        raise http_error(e) from e
     restocking_orders.append(order)
     return order
 
-TASK_PRIORITIES = {'high', 'medium', 'low'}
-
 tasks: list = []
-task_seq = 0
+sequences = {"task_seq": 0, "po_seq": len(purchase_orders)}
 
 class TaskCreateRequest(BaseModel):
     title: str
-    priority: str = 'medium'
-    dueDate: str
+    priority: str = "medium"
+    dueDate: str  # noqa: N815
 
 class Task(BaseModel):
     id: str
     title: str
     priority: str
-    dueDate: str
+    dueDate: str  # noqa: N815
     status: str
 
 def find_task(task_id: str) -> dict:
-    task = next((t for t in tasks if t['id'] == task_id), None)
+    task = find_by(tasks, "id", task_id)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     return task
 
-@app.get("/api/tasks", response_model=List[Task])
-def get_tasks():
+@app.get("/api/tasks", response_model=list[Task] | Page[Task])
+def get_tasks(page: int | None = PageParam, page_size: int = PageSizeParam) -> Paginated:
     """Get tasks, newest first"""
-    return list(reversed(tasks))
+    return paginate(list(reversed(tasks)), page, page_size)
 
 @app.post("/api/tasks", response_model=Task, status_code=201)
-def create_task(request: TaskCreateRequest):
+def create_task(request: TaskCreateRequest) -> dict:
     """Create a pending task"""
-    global task_seq
-    title = request.title.strip()
-    if not title:
-        raise HTTPException(status_code=400, detail="Title is required")
-    if request.priority not in TASK_PRIORITIES:
-        raise HTTPException(status_code=400, detail="Priority must be high, medium or low")
     try:
-        datetime.strptime(request.dueDate, '%Y-%m-%d')
-    except ValueError:
-        raise HTTPException(status_code=400, detail="dueDate must be YYYY-MM-DD")
-    task_seq += 1
-    task = {
-        'id': f"TASK-{task_seq}",
-        'title': title,
-        'priority': request.priority,
-        'dueDate': request.dueDate,
-        'status': 'pending',
-    }
+        title = validate_task(request.title, request.priority, request.dueDate)
+    except DomainError as e:
+        raise http_error(e) from e
+    sequences["task_seq"] += 1
+    task = build_task(sequences["task_seq"], title, request.priority, request.dueDate)
     tasks.append(task)
     return task
 
 @app.patch("/api/tasks/{task_id}", response_model=Task)
-def toggle_task(task_id: str):
+def toggle_task(task_id: str) -> dict:
     """Toggle a task between pending and completed"""
     task = find_task(task_id)
-    task['status'] = 'completed' if task['status'] == 'pending' else 'pending'
+    task["status"] = toggled_status(task["status"])
     return task
 
 @app.delete("/api/tasks/{task_id}", response_model=Task)
-def delete_task(task_id: str):
+def delete_task(task_id: str) -> dict:
     """Delete a task"""
     task = find_task(task_id)
     tasks.remove(task)
     return task
 
-po_seq = len(purchase_orders)
-
 @app.post("/api/purchase-orders", response_model=PurchaseOrder, status_code=201)
-def create_purchase_order(request: CreatePurchaseOrderRequest):
+def create_purchase_order(request: CreatePurchaseOrderRequest) -> dict:
     """Create a pending purchase order for a backlog item"""
-    global po_seq
-    if not any(item["id"] == request.backlog_item_id for item in backlog_items):
-        raise HTTPException(status_code=404, detail=f"Backlog item {request.backlog_item_id} not found")
-    supplier_name = request.supplier_name.strip()
-    if not supplier_name:
-        raise HTTPException(status_code=400, detail="Supplier name is required")
-    if request.quantity <= 0:
-        raise HTTPException(status_code=400, detail="Quantity must be positive")
-    if request.unit_cost < 0:
-        raise HTTPException(status_code=400, detail="Unit cost must be non-negative")
+    draft = PurchaseOrderDraft(**request.model_dump())
     try:
-        datetime.strptime(request.expected_delivery_date, '%Y-%m-%d')
-    except ValueError:
-        raise HTTPException(status_code=400, detail="expected_delivery_date must be YYYY-MM-DD")
-    if any(po["backlog_item_id"] == request.backlog_item_id for po in purchase_orders):
-        raise HTTPException(status_code=400, detail=f"Backlog item {request.backlog_item_id} already has a purchase order")
-    po_seq += 1
-    purchase_order = {
-        'id': f"PO-{po_seq}",
-        'backlog_item_id': request.backlog_item_id,
-        'supplier_name': supplier_name,
-        'quantity': request.quantity,
-        'unit_cost': request.unit_cost,
-        'expected_delivery_date': request.expected_delivery_date,
-        'status': 'Pending',
-        'created_date': datetime.now().strftime('%Y-%m-%dT%H:%M:%S'),
-        'notes': request.notes,
-    }
+        supplier_name = validate_purchase_order(draft, backlog_items, purchase_orders)
+    except DomainError as e:
+        raise http_error(e) from e
+    sequences["po_seq"] += 1
+    purchase_order = build_purchase_order(
+        sequences["po_seq"], draft, supplier_name, datetime.now().astimezone(),
+    )
     purchase_orders.append(purchase_order)
     return purchase_order
 
 @app.get("/api/purchase-orders/{backlog_item_id}", response_model=PurchaseOrder)
-def get_purchase_order(backlog_item_id: str):
+def get_purchase_order(backlog_item_id: str) -> dict:
     """Get the purchase order for a backlog item"""
-    purchase_order = next((po for po in purchase_orders if po["backlog_item_id"] == backlog_item_id), None)
+    purchase_order = find_by(purchase_orders, "backlog_item_id", backlog_item_id)
     if not purchase_order:
-        raise HTTPException(status_code=404, detail=f"No purchase order found for backlog item {backlog_item_id}")
+        raise HTTPException(
+            status_code=404,
+            detail=f"No purchase order found for backlog item {backlog_item_id}",
+        )
     return purchase_order
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8001, reload=True, reload_includes=["*.py", "*.json"])
+    uvicorn.run(
+        "main:app",
+        host="0.0.0.0",  # noqa: S104
+        port=8001,
+        reload=True,
+        reload_includes=["*.py", "*.json"],
+    )
 
 class Category(BaseModel):
     id: str
@@ -566,7 +417,7 @@ class Category(BaseModel):
     lead_time_days: int
     safety_stock_days: int
     target_margin_pct: float
-    storage_requirements: List[str]
+    storage_requirements: list[str]
     handling_class: str
     abc_class: str
     preferred_supplier: str
@@ -577,7 +428,7 @@ class CategoryInsight(BaseModel):
     total_units: int
     stock_value: float
     low_stock_count: int
-    low_stock_skus: List[str]
+    low_stock_skus: list[str]
     order_count: int
     revenue: float
     forecast_growth_pct: float
@@ -585,72 +436,27 @@ class CategoryInsight(BaseModel):
     stock_coverage_ratio: float
     health_score: int
     health_status: str
-    recommendations: List[str]
+    recommendations: list[str]
 
-def build_category_insight(category: dict, warehouse: Optional[str]) -> dict:
-    items = apply_filters(inventory_items, warehouse, category['name'])
-    cat_orders = apply_filters(orders, warehouse, category['name'])
-    forecasts = [f for f in demand_forecasts if f.get('category') == category['name']]
+@app.get("/api/categories", response_model=list[Category] | Page[Category])
+def get_categories(page: int | None = PageParam, page_size: int = PageSizeParam) -> Paginated:
+    return paginate(categories, page, page_size)
 
-    total_units = sum(i['quantity_on_hand'] for i in items)
-    total_reorder = sum(i['reorder_point'] for i in items)
-    low_stock = [i['sku'] for i in items if i['quantity_on_hand'] <= i['reorder_point']]
-    current = sum(f['current_demand'] for f in forecasts)
-    forecasted = sum(f['forecasted_demand'] for f in forecasts)
-    growth = round((forecasted - current) / current * 100, 1) if current else 0.0
-    trend = 'increasing' if growth > 5 else 'decreasing' if growth < -5 else 'stable'
-    coverage = round(total_units / total_reorder, 2) if total_reorder else 0.0
-
-    coverage_score = min(coverage / 2, 1) * 50
-    low_stock_score = (1 - len(low_stock) / len(items)) * 30 if items else 0
-    pressure_score = 20 - min(max(growth, 0) * (category['lead_time_days'] / 14) / 5, 20)
-    score = int(round(coverage_score + low_stock_score + pressure_score))
-    status = 'healthy' if score >= 75 else 'watch' if score >= 50 else 'critical'
-
-    recommendations = []
-    if low_stock:
-        recommendations.append(f"Reorder {len(low_stock)} SKU(s) at or below reorder point from {category['preferred_supplier']}")
-    if trend == 'increasing' and category['lead_time_days'] >= 14:
-        recommendations.append(f"Demand up {growth}% with {category['lead_time_days']}-day lead time: raise safety stock above {category['safety_stock_days']} days")
-    elif trend == 'increasing':
-        recommendations.append(f"Demand up {growth}%: monitor weekly")
-    if coverage > 3:
-        recommendations.append("Overstocked: pause replenishment and free up working capital")
-    if trend == 'decreasing':
-        recommendations.append(f"Demand down {abs(growth)}%: reduce next purchase order")
-    if not recommendations:
-        recommendations.append("Stock levels balanced, no action needed")
-
-    return {
-        'category': category,
-        'item_count': len(items),
-        'total_units': total_units,
-        'stock_value': round(sum(i['quantity_on_hand'] * i['unit_cost'] for i in items), 2),
-        'low_stock_count': len(low_stock),
-        'low_stock_skus': low_stock,
-        'order_count': len(cat_orders),
-        'revenue': round(sum(o['total_value'] for o in cat_orders), 2),
-        'forecast_growth_pct': growth,
-        'demand_trend': trend,
-        'stock_coverage_ratio': coverage,
-        'health_score': score,
-        'health_status': status,
-        'recommendations': recommendations,
-    }
-
-@app.get("/api/categories", response_model=List[Category])
-def get_categories():
-    return categories
-
-@app.get("/api/categories/insights", response_model=List[CategoryInsight])
-def get_category_insights(warehouse: Optional[str] = None):
-    insights = [build_category_insight(c, warehouse) for c in categories]
-    insights.sort(key=lambda i: i['health_score'])
-    return insights
+@app.get(
+    "/api/categories/insights",
+    response_model=list[CategoryInsight] | Page[CategoryInsight],
+)
+def get_category_insights(
+    warehouse: str | None = None,
+    page: int | None = PageParam,
+    page_size: int = PageSizeParam,
+) -> Paginated:
+    insights = category_insights(categories, inventory_items, orders, demand_forecasts, warehouse)
+    return paginate(insights, page, page_size)
 
 @app.get("/api/categories/{category_id}", response_model=Category)
-def get_category(category_id: str):
-    category = next((c for c in categories if c['id'] == category_id), None)
+def get_category(category_id: str) -> dict:
+    category = find_by(categories, "id", category_id)
     if not category:
         raise HTTPException(status_code=404, detail="Category not found")
     return category

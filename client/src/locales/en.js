@@ -570,7 +570,8 @@ export default {
   profile: {
     profileDetails: 'Profile Details',
     myTasks: 'My Tasks',
-    logout: 'Logout'
+    logout: 'Logout',
+    logoutNotice: 'Logout is not available in this demo.'
   },
 
   // Profile Details Modal
@@ -616,6 +617,15 @@ export default {
     english: 'English',
     japanese: 'Japanese',
     selectLanguage: 'Select Language'
+  },
+
+  pagination: {
+    showing: 'Showing {from}–{to} of {total}',
+    rowsPerPage: 'Rows per page',
+    previous: 'Previous',
+    next: 'Next',
+    page: 'Page {page}',
+    nav: 'Pagination'
   },
 
   // Common

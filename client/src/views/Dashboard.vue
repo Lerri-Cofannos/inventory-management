@@ -201,7 +201,7 @@
             </svg>
             <p class="no-backlog-text">{{ t('dashboard.inventoryShortages.noShortages') }}</p>
           </div>
-          <div v-else class="table-container">
+          <div v-else :class="['table-container', { 'is-loading': shortagePager.loading }]">
             <table>
               <thead>
                 <tr>
@@ -214,7 +214,7 @@
                 </tr>
               </thead>
               <tbody>
-                <template v-for="item in backlogItems" :key="item.id">
+                <template v-for="item in shortageRows" :key="item.id">
                   <tr class="clickable-row" @click="showBacklogDetail(item)">
                     <td><strong>{{ item.order_id }}</strong></td>
                     <td><strong>{{ item.item_sku }}</strong></td>
@@ -278,6 +278,7 @@
               </tbody>
             </table>
           </div>
+          <Pagination :pager="shortagePager" />
         </CollapsibleCard>
 
         <!-- Top Products Table -->
@@ -297,7 +298,7 @@
                 </tr>
               </thead>
               <tbody>
-                <template v-for="item in topProducts" :key="item.sku">
+                <template v-for="item in topProductRows" :key="item.sku">
                   <tr class="clickable-row" @click="showProductDetail(item)">
                     <td><strong><TruncatedText :text="translateProductName(item.name)" max-width="260px" /></strong></td>
                     <td>{{ item.sku }}</td>
@@ -333,6 +334,7 @@
               </tbody>
             </table>
           </div>
+          <Pagination :pager="topProductsPager" />
         </CollapsibleCard>
       </div>
     </div>
@@ -366,7 +368,25 @@ import { ref, onMounted, computed, watch } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrency } from '../utils/currency'
+import { formatCurrency } from '../pure/currency'
+import {
+  buildCategoryData,
+  buildOrderTrend,
+  buildTopProducts,
+  calculatePercentage as percentageOf,
+  computeOrderHealth,
+  computeRevenueGoal,
+  countByStatus,
+  formatRevenueGoal,
+  maxCategoryValue,
+  maxOrderCount,
+  pickTopCategory,
+  sumStatusCounts
+} from '../pure/orders'
+import { totalUnitsShort as sumUnitsShort } from '../pure/inventory'
+import { donutSegment } from '../pure/charts'
+import { formatLocaleDate } from '../pure/dates'
+import { stockBadgeClass, translateCategoryName, translatePriorityLabel, translateStockLevelLabel } from '../pure/labels'
 import ProductDetailModal from '../components/ProductDetailModal.vue'
 import BacklogDetailModal from '../components/BacklogDetailModal.vue'
 import PurchaseOrderModal from '../components/PurchaseOrderModal.vue'
@@ -376,7 +396,14 @@ import InfoTip from '../components/ui/InfoTip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
 import FloatingTip from '../components/ui/FloatingTip.vue'
 import ExpandToggle from '../components/ui/ExpandToggle.vue'
+import Pagination from '../components/ui/Pagination.vue'
+import { usePagination, useLocalPagination } from '../composables/usePagination'
 import { usePersistentToggle, useExpandableRows } from '../composables/useDisclosure'
+
+const { currentLocale } = useI18n()
+
+const formatDate = (dateString) =>
+  formatLocaleDate(dateString, currentLocale.value, { month: 'short', day: 'numeric', year: 'numeric' })
 
 export default {
   name: 'Dashboard',
@@ -390,6 +417,7 @@ export default {
     TruncatedText,
     FloatingTip,
     ExpandToggle,
+    Pagination,
   },
   setup() {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
@@ -420,226 +448,43 @@ export default {
     const ordersData = ref({ fulfilled: 187, goal: 200 })
     const fillRate = ref(96.8)
 
-    const revenueGoal = computed(() => {
-      // $800K per month, so if looking at all months (12 months), goal is 12 * 800K = 9.6M
-      const monthlyGoal = 800000
-      if (selectedPeriod.value === 'all') {
-        return monthlyGoal * 12 // $9,600,000 for the full year
-      }
-      return monthlyGoal // $800,000 for a single month
-    })
+    const revenueGoal = computed(() => computeRevenueGoal(selectedPeriod.value))
 
-    const revenueGoalDisplay = computed(() => {
-      if (revenueGoal.value >= 1000000) {
-        return `$${(revenueGoal.value / 1000000).toFixed(1)}M`
-      }
-      return `$${(revenueGoal.value / 1000).toFixed(0)}K`
-    })
+    const revenueGoalDisplay = computed(() => formatRevenueGoal(revenueGoal.value))
 
-    const statusData = computed(() => {
-      const counts = { delivered: 0, shipped: 0, processing: 0, backordered: 0 }
-      allOrders.value.forEach(order => {
-        const status = order.status.toLowerCase()
-        if (counts[status] !== undefined) counts[status]++
-      })
-      return counts
-    })
+    const statusData = computed(() => countByStatus(allOrders.value))
 
-    const orderHealthMetrics = computed(() => {
-      const totalOrders = allOrders.value.length
-      const totalValue = allOrders.value.reduce((sum, order) => sum + (order.total_value || 0), 0)
-      const avgOrderValue = totalOrders > 0 ? totalValue / totalOrders : 0
+    const orderHealthMetrics = computed(() => computeOrderHealth(allOrders.value))
 
-      // Calculate on-time delivery rate (delivered orders that arrived on or before expected date)
-      const deliveredOrders = allOrders.value.filter(o => o.status.toLowerCase() === 'delivered')
-      const onTimeDeliveries = deliveredOrders.filter(o => {
-        if (o.actual_delivery && o.expected_delivery) {
-          return new Date(o.actual_delivery) <= new Date(o.expected_delivery)
-        }
-        return false
-      }).length
-      const onTimeRate = deliveredOrders.length > 0 ? (onTimeDeliveries / deliveredOrders.length) * 100 : 0
+    const categoryData = computed(() => buildCategoryData(allOrders.value, inventoryItems.value, selectedPeriod.value))
 
-      // Calculate average fulfillment speed (days from order to delivery for delivered orders)
-      let totalDays = 0
-      let countWithDates = 0
-      deliveredOrders.forEach(o => {
-        if (o.order_date && o.actual_delivery) {
-          const orderDate = new Date(o.order_date)
-          const deliveryDate = new Date(o.actual_delivery)
-          const days = Math.round((deliveryDate - orderDate) / (1000 * 60 * 60 * 24))
-          totalDays += days
-          countWithDates++
-        }
-      })
-      const avgFulfillmentDays = countWithDates > 0 ? totalDays / countWithDates : 0
+    const topCategory = computed(() => pickTopCategory(categoryData.value))
 
-      return {
-        totalOrders,
-        totalValue,
-        avgOrderValue,
-        onTimeRate,
-        avgFulfillmentDays
-      }
-    })
+    const maxCategoryValueRef = computed(() => maxCategoryValue(categoryData.value))
 
-    const categoryData = computed(() => {
-      // Group inventory by category and calculate values
-      // Filter inventory items to only include those with orders in the selected period
-      const categoryMap = {}
+    const orderTrendData = computed(() => buildOrderTrend(allOrders.value))
 
-      // Use a single neutral slate/gray color for all categories
-      const singleColor = '#64748b' // Neutral slate gray color
+    const maxOrderCountRef = computed(() => maxOrderCount(orderTrendData.value))
 
-      // Get SKUs from orders in the filtered time period
-      const orderedSkus = new Set()
-      allOrders.value.forEach(order => {
-        if (order.items) {
-          order.items.forEach(item => {
-            orderedSkus.add(item.sku)
-          })
-        }
-      })
+    const topProducts = computed(() => buildTopProducts(
+      allOrders.value,
+      inventoryItems.value,
+      { location: selectedLocation.value, category: selectedCategory.value }
+    ))
 
-      // Only include inventory items that have orders in the selected period
-      // If no period is selected (all), include all inventory items
-      const itemsToInclude = selectedPeriod.value === 'all'
-        ? inventoryItems.value
-        : inventoryItems.value.filter(item => orderedSkus.has(item.sku))
-
-      itemsToInclude.forEach(item => {
-        const cat = item.category.toLowerCase()
-        if (!categoryMap[cat]) {
-          categoryMap[cat] = {
-            name: item.category,
-            value: 0,
-            color: singleColor,
-            category: cat,
-            count: 0
-          }
-        }
-        categoryMap[cat].value += item.quantity_on_hand * item.unit_cost
-        categoryMap[cat].count += 1
-      })
-
-      return Object.values(categoryMap)
-    })
-
-    const topCategory = computed(() => {
-      if (categoryData.value.length === 0) return null
-      return categoryData.value.reduce((best, c) => (c.value > best.value ? c : best))
-    })
-
-    const maxCategoryValue = computed(() => {
-      if (categoryData.value.length === 0) return 1
-      return Math.max(...categoryData.value.map(c => c.value))
-    })
-
-    const orderTrendData = computed(() => {
-      // Group orders by month from the actual data
-      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-      // Initialize all months with 0 orders
-      const monthMap = {}
-      monthNames.forEach(month => {
-        monthMap[month] = { month, orders: 0 }
-      })
-
-      // Count orders for each month
-      if (Array.isArray(allOrders.value)) {
-        allOrders.value.forEach(order => {
-          if (order && order.order_date) {
-            const date = new Date(order.order_date)
-            const monthIndex = date.getMonth()
-            // Check if monthIndex is valid (0-11)
-            if (!isNaN(monthIndex) && monthIndex >= 0 && monthIndex <= 11) {
-              const monthName = monthNames[monthIndex]
-              monthMap[monthName].orders++
-            }
-          }
-        })
-      }
-
-      // Return all months in order
-      return monthNames.map(month => monthMap[month])
-    })
-
-    const maxOrderCount = computed(() => {
-      if (orderTrendData.value.length === 0) return 10
-      const max = Math.max(...orderTrendData.value.map(d => d.orders))
-      // Round up to nearest 10 for cleaner axis, minimum 10
-      return Math.max(10, Math.ceil(max / 10) * 10)
-    })
-
-    const topProducts = computed(() => {
-      // Calculate top products from filtered order data
-      const productMap = {}
-
-      // allOrders is already filtered by API based on: month, warehouse, category, status
-      allOrders.value.forEach(order => {
-        if (order.items) {
-          order.items.forEach(item => {
-            const sku = item.sku
-
-            // Find matching inventory item to get full product details
-            // Note: inventoryItems is also filtered by API based on: warehouse, category
-            const invItem = inventoryItems.value.find(i => i.sku === sku)
-
-            // Skip products that don't match current inventory filters
-            // (e.g., if filtering by warehouse A, don't show products from warehouse B)
-            if (!invItem && (selectedLocation.value !== 'all' || selectedCategory.value !== 'all')) {
-              return // Skip this product as it doesn't match inventory filters
-            }
-
-            if (!productMap[sku]) {
-              productMap[sku] = {
-                name: item.name,
-                sku: sku,
-                category: invItem?.category || 'Unknown',
-                warehouse: invItem?.warehouse || 'Unknown',
-                unitsOrdered: 0,
-                revenue: 0,
-                quantityOnHand: invItem ? invItem.quantity_on_hand : null,
-                reorderPoint: invItem ? invItem.reorder_point : null,
-                stockLevel: invItem ? (invItem.quantity_on_hand > invItem.reorder_point ? 'In Stock' : 'Low Stock') : 'Unknown',
-                firstOrderDate: order.order_date
-              }
-            } else {
-              // Update to EARLIEST order date (to show January at top when selecting All Months)
-              if (order.order_date && (!productMap[sku].firstOrderDate || order.order_date < productMap[sku].firstOrderDate)) {
-                productMap[sku].firstOrderDate = order.order_date
-              }
-            }
-            productMap[sku].unitsOrdered += item.quantity
-            productMap[sku].revenue += item.quantity * item.unit_price
-          })
-        }
-      })
-
-      // Convert to array, sort by first order date (earliest first = January at top), then by revenue, and take top 12
-      return Object.values(productMap)
-        .sort((a, b) => {
-          // Sort by first order date (earliest first)
-          // This ensures products first ordered in January appear before those first ordered in December
-          const dateA = new Date(a.firstOrderDate || '9999-12-31')
-          const dateB = new Date(b.firstOrderDate || '9999-12-31')
-          if (dateA.getTime() !== dateB.getTime()) {
-            return dateA.getTime() - dateB.getTime() // Earlier dates come first
-          }
-          // If dates are equal, sort by revenue (highest first)
-          return b.revenue - a.revenue
-        })
-        .slice(0, 12)
-    })
+    const topProductsPage = useLocalPagination(topProducts)
+    const topProductRows = topProductsPage.pagedItems
+    const topProductsPager = topProductsPage.pager
 
     const backlogItems = ref([])
 
-    const totalUnitsShort = computed(() =>
-      backlogItems.value.reduce((sum, i) => sum + Math.abs(i.quantity_needed - i.quantity_available), 0)
-    )
+    const totalUnitsShort = computed(() => sumUnitsShort(backlogItems.value))
 
     const { isOpen: kpiOpen, toggle: toggleKpi } = usePersistentToggle('dashboard.kpi', true)
     const backlogRows = useExpandableRows()
+    const shortagePage = usePagination(({ page, pageSize }) => api.getBacklog({ page, pageSize }))
+    const shortageRows = shortagePage.items
+    const shortagePager = shortagePage.pager
     const productRows = useExpandableRows()
 
     const tip = ref({ visible: false, x: 0, y: 0, text: '' })
@@ -647,7 +492,7 @@ export default {
       tip.value = { visible: true, x: event.clientX, y: event.clientY, text }
     }
     const moveTip = (event) => {
-      if (!tip.value.visible) return
+      if (!tip.value.visible) {return}
       tip.value = { ...tip.value, x: event.clientX, y: event.clientY }
     }
     const hideTip = () => {
@@ -660,15 +505,16 @@ export default {
         error.value = null
         const filters = getCurrentFilters()
 
-        const [summaryData, ordersData, inventoryData, backlogData] = await Promise.all([
+        const [summaryData, ordersResponse, inventoryData, backlogData] = await Promise.all([
           api.getDashboardSummary(filters),
           api.getOrders(filters),
           api.getInventory(filters),
-          api.getBacklog()
+          api.getBacklog(),
+          shortagePage.load()
         ])
 
         summary.value = summaryData
-        allOrders.value = ordersData
+        allOrders.value = ordersResponse
         inventoryItems.value = inventoryData
         backlogItems.value = backlogData
       } catch (err) {
@@ -678,66 +524,26 @@ export default {
       }
     }
 
-    const calculatePercentage = (value, goal) => {
-      return ((value / goal) * 100).toFixed(2)
-    }
+    const calculatePercentage = percentageOf
 
     // Compute total orders once for efficiency
     const totalOrders = computed(() => {
-      return statusData.value.delivered + statusData.value.shipped +
-             statusData.value.processing + statusData.value.backordered
+      return sumStatusCounts(statusData.value)
     })
 
     const donutCircumference = 2 * Math.PI * 65
 
     const getCircleSegment = (value) => {
-      return totalOrders.value > 0 ? (value / totalOrders.value) * donutCircumference : 0
+      return donutSegment(value, totalOrders.value, donutCircumference)
     }
 
-    const getStockBadge = (level) => {
-      if (level === 'In Stock') return 'success'
-      if (level === 'Low Stock') return 'warning'
-      return 'danger'
-    }
+    const getStockBadge = stockBadgeClass
 
-    const translateCategory = (category) => {
-      const categoryMap = {
-        'Circuit Boards': t('categories.circuitBoards'),
-        'Sensors': t('categories.sensors'),
-        'Actuators': t('categories.actuators'),
-        'Controllers': t('categories.controllers'),
-        'Power Supplies': t('categories.powerSupplies')
-      }
-      return categoryMap[category] || category
-    }
+    const translateCategory = (category) => translateCategoryName(category, t)
 
-    const translateStockLevel = (stockLevel) => {
-      const stockMap = {
-        'In Stock': t('status.inStock'),
-        'Low Stock': t('status.lowStock')
-      }
-      return stockMap[stockLevel] || stockLevel
-    }
+    const translateStockLevel = (stockLevel) => translateStockLevelLabel(stockLevel, t)
 
-    const translatePriority = (priority) => {
-      const priorityMap = {
-        'high': t('priority.high'),
-        'medium': t('priority.medium'),
-        'low': t('priority.low'),
-        'High': t('priority.high'),
-        'Medium': t('priority.medium'),
-        'Low': t('priority.low')
-      }
-      return priorityMap[priority] || priority
-    }
-
-    const formatDate = (dateString) => {
-      if (!dateString) return '-'
-      const { currentLocale } = useI18n()
-      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      const date = new Date(dateString)
-      return date.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })
-    }
+    const translatePriority = (priority) => translatePriorityLabel(priority, t)
 
     const showProductDetail = (product) => {
       selectedProduct.value = product
@@ -766,6 +572,10 @@ export default {
       if (item) {
         item.has_purchase_order = true
       }
+      const row = shortagePage.items.value.find(b => b.id === poData.backlog_item_id)
+      if (row) {
+        row.has_purchase_order = true
+      }
       showPOModal.value = false
     }
 
@@ -786,9 +596,9 @@ export default {
       statusData,
       orderHealthMetrics,
       categoryData,
-      maxCategoryValue,
+      maxCategoryValue: maxCategoryValueRef,
       orderTrendData,
-      maxOrderCount,
+      maxOrderCount: maxOrderCountRef,
       topProducts,
       topCategory,
       totalUnitsShort,
@@ -801,6 +611,10 @@ export default {
       moveTip,
       hideTip,
       backlogItems,
+      shortageRows,
+      shortagePager,
+      topProductRows,
+      topProductsPager,
       calculatePercentage,
       donutCircumference,
       getCircleSegment,

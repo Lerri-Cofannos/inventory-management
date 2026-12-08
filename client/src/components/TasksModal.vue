@@ -127,8 +127,9 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../composables/useI18n'
 import Tooltip from './ui/Tooltip.vue'
-
-const MS_PER_DAY = 1000 * 60 * 60 * 24
+import { formatDueDate as formatDue, taskStatusClass, taskStatusText } from '../pure/dates'
+import { normalizeNewTask } from '../pure/forms'
+import { translatePriorityLabel } from '../pure/labels'
 
 export default {
   name: 'TasksModal',
@@ -179,85 +180,22 @@ export default {
 
     // Form is kept until the parent finishes saving, so a failed add does not lose input
     watch(() => props.saving, (saving) => {
-      if (!saving && !props.errorKey) resetForm()
+      if (!saving && !props.errorKey) {resetForm()}
     })
 
     const handleAddTask = () => {
-      if (props.saving) return
-      if (newTask.value.title.trim() && newTask.value.dueDate) {
-        emit('add-task', {
-          title: newTask.value.title.trim(),
-          priority: newTask.value.priority,
-          dueDate: newTask.value.dueDate
-        })
+      if (props.saving) {return}
+      const task = normalizeNewTask(newTask.value)
+      if (task) {
+        emit('add-task', task)
       }
     }
 
-    // Date-only strings are parsed as UTC by Date, so force local midnight
-    const parseDueDate = (dateString) => {
-      const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateString)
-      const date = new Date(isDateOnly ? `${dateString}T00:00:00` : dateString)
-      return isNaN(date.getTime()) ? null : date
-    }
+    const formatDueDate = (dateString) => formatDue(dateString, currentLocale.value, t)
 
-    const getDayDiff = (dateString) => {
-      const due = parseDueDate(dateString)
-      if (!due) return null
+    const getStatusText = (dueDate, status) => taskStatusText(dueDate, status, t)
 
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      due.setHours(0, 0, 0, 0)
-
-      return Math.round((due - today) / MS_PER_DAY)
-    }
-
-    const formatDueDate = (dateString) => {
-      const date = parseDueDate(dateString)
-      const diffDays = getDayDiff(dateString)
-      if (!date || diffDays === null) return ''
-
-      if (diffDays === 0) return t('tasks.dueToday')
-      if (diffDays === 1) return t('tasks.dueTomorrow')
-      if (diffDays === -1) return t('tasks.dueYesterday')
-      if (diffDays < 0) return t('tasks.daysAgo', { count: Math.abs(diffDays) })
-      if (diffDays < 7) return t('tasks.inDays', { count: diffDays })
-
-      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      return date.toLocaleDateString(locale, {
-        month: 'short',
-        day: 'numeric',
-        year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined
-      })
-    }
-
-    const getStatusClass = (dueDate, status) => {
-      if (status === 'completed') return 'completed'
-
-      const diffDays = getDayDiff(dueDate)
-      if (diffDays === null) return 'upcoming'
-
-      if (diffDays < 0) return 'overdue'
-      if (diffDays <= 1) return 'urgent'
-      return 'upcoming'
-    }
-
-    const getStatusText = (dueDate, status) => {
-      if (status === 'completed') return t('tasks.statusCompleted')
-
-      const statusClass = getStatusClass(dueDate, status)
-      if (statusClass === 'overdue') return t('tasks.statusOverdue')
-      if (statusClass === 'urgent') return t('tasks.statusDueSoon')
-      return t('tasks.statusUpcoming')
-    }
-
-    const translatePriority = (priority) => {
-      const priorityMap = {
-        'high': t('priority.high'),
-        'medium': t('priority.medium'),
-        'low': t('priority.low')
-      }
-      return priorityMap[priority] || priority
-    }
+    const translatePriority = (priority) => translatePriorityLabel(priority, t)
 
     return {
       t,
@@ -266,7 +204,7 @@ export default {
       close,
       handleAddTask,
       formatDueDate,
-      getStatusClass,
+      getStatusClass: taskStatusClass,
       getStatusText,
       translatePriority
     }

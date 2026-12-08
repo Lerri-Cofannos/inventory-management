@@ -29,8 +29,8 @@
         </div>
       </div>
 
-      <CollapsibleCard id="orders.all" :title="`${t('orders.allOrders')} (${orders.length})`">
-        <div class="table-container">
+      <CollapsibleCard id="orders.all" :title="`${t('orders.allOrders')} (${orderPager.total})`">
+        <div :class="['table-container', { 'is-loading': orderPager.loading }]">
           <table class="orders-table">
             <thead>
               <tr>
@@ -42,7 +42,7 @@
               </tr>
             </thead>
             <tbody>
-              <template v-for="order in orders" :key="order.id">
+              <template v-for="order in orderRows" :key="order.id">
                 <tr>
                   <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
                   <td class="col-customer"><TruncatedText :text="translateCustomerName(order.customer)" max-width="100%" /></td>
@@ -80,12 +80,13 @@
                   </td>
                 </tr>
               </template>
-              <tr v-if="orders.length === 0">
+              <tr v-if="orderPager.total === 0 && !orderPager.loading">
                 <td colspan="5" class="empty-state">{{ t('orders.noMatches') }}</td>
               </tr>
             </tbody>
           </table>
         </div>
+        <Pagination :pager="orderPager" />
       </CollapsibleCard>
 
       <CollapsibleCard
@@ -99,7 +100,7 @@
         </template>
         <div v-if="restockError" class="error">{{ restockError }}</div>
         <div v-else-if="restockOrders.length === 0" class="loading">{{ t('orders.submitted.empty') }}</div>
-        <div v-else class="table-container">
+        <div v-else :class="['table-container', { 'is-loading': restockPager.loading }]">
           <table class="restock-table">
             <thead>
               <tr>
@@ -111,7 +112,7 @@
               </tr>
             </thead>
             <tbody>
-              <template v-for="order in restockOrders" :key="order.id">
+              <template v-for="order in restockRows" :key="order.id">
                 <tr>
                   <td><strong>{{ order.order_number }}</strong></td>
                   <td>{{ formatDate(order.submitted_date) }}</td>
@@ -143,6 +144,7 @@
             </tbody>
           </table>
         </div>
+        <Pagination v-if="!restockError && restockOrders.length > 0" :pager="restockPager" />
       </CollapsibleCard>
     </div>
   </div>
@@ -159,11 +161,27 @@ import ExpandToggle from '../components/ui/ExpandToggle.vue'
 import InfoTip from '../components/ui/InfoTip.vue'
 import Tooltip from '../components/ui/Tooltip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
-import { formatCurrencyWithDecimals } from '../utils/currency'
+import Pagination from '../components/ui/Pagination.vue'
+import { usePagination } from '../composables/usePagination'
+import { formatCurrencyWithDecimals } from '../pure/currency'
+import { sortByOrderDate, sumTotalCost } from '../pure/orders'
+import { orderStatusClass, orderStatusLabel } from '../pure/labels'
+import { formatLocaleDate } from '../pure/dates'
+import { filterByField } from '../pure/inventory'
+
+const { currentLocale } = useI18n()
+
+const getOrderStatusClass = (status) => orderStatusClass(status)
+
+const formatDate = (dateString) => formatLocaleDate(dateString, currentLocale.value, {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric'
+}, true)
 
 export default {
   name: 'Orders',
-  components: { CollapsibleCard, ExpandToggle, InfoTip, Tooltip, TruncatedText },
+  components: { CollapsibleCard, ExpandToggle, InfoTip, Tooltip, TruncatedText, Pagination },
   setup() {
     const { t, currentCurrency, translateProductName, translateCustomerName } = useI18n()
 
@@ -176,7 +194,7 @@ export default {
     const restockError = ref(null)
     const { isExpanded, toggle: toggleRow } = useExpandableRows()
     const { isExpanded: isRestockExpanded, toggle: toggleRestockRow } = useExpandableRows()
-    const restockTotalCost = computed(() => restockOrders.value.reduce((sum, o) => sum + (o.total_cost || 0), 0))
+    const restockTotalCost = computed(() => sumTotalCost(restockOrders.value))
 
     // Use shared filters
     const {
@@ -187,19 +205,24 @@ export default {
       getCurrentFilters
     } = useFilters()
 
+    const orderPage = usePagination(
+      ({ page, pageSize }) => api.getOrders(getCurrentFilters(), { page, pageSize }),
+      { sources: [selectedPeriod, selectedLocation, selectedCategory, selectedStatus] }
+    )
+    const orderRows = computed(() => sortByOrderDate(orderPage.items.value))
+    const orderPager = orderPage.pager
+
+    const restockPage = usePagination(({ page, pageSize }) => api.getRestockOrders({ page, pageSize }))
+    const restockRows = restockPage.items
+    const restockPager = restockPage.pager
+
     const loadOrders = async () => {
       try {
         loading.value = true
         error.value = null
         const filters = getCurrentFilters()
-        const fetchedOrders = await api.getOrders(filters)
-
-        // Sort orders by order_date (earliest first)
-        orders.value = fetchedOrders.sort((a, b) => {
-          const dateA = new Date(a.order_date)
-          const dateB = new Date(b.order_date)
-          return dateA - dateB
-        })
+        const [fetchedOrders] = await Promise.all([api.getOrders(filters), orderPage.load()])
+        orders.value = fetchedOrders
       } catch (err) {
         error.value = t('orders.loadError', { detail: err.message })
       } finally {
@@ -208,48 +231,25 @@ export default {
     }
 
     // Watch for filter changes and reload data
-    watch([selectedPeriod, selectedLocation, selectedCategory, selectedStatus], () => {
-      loadOrders()
+    watch([selectedPeriod, selectedLocation, selectedCategory, selectedStatus], async () => {
+      try {
+        orders.value = await api.getOrders(getCurrentFilters())
+      } catch (err) {
+        error.value = t('orders.loadError', { detail: err.message })
+      }
     })
 
     const getOrdersByStatus = (status) => {
-      return orders.value.filter(order => order.status === status)
+      return filterByField(orders.value, 'status', status)
     }
 
-    const getOrderStatusClass = (status) => {
-      const statusMap = {
-        'Delivered': 'success',
-        'Shipped': 'info',
-        'Processing': 'warning',
-        'Backordered': 'danger'
-      }
-      return statusMap[status] || 'info'
-    }
-
-    const getStatusLabel = (status) => {
-      const key = `status.${status.toLowerCase()}`
-      const label = t(key)
-      return label === key ? status : label
-    }
-
-    const formatDate = (dateString) => {
-      const { currentLocale } = useI18n()
-      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      const date = /^\d{4}-\d{2}-\d{2}$/.test(dateString)
-        ? new Date(`${dateString}T00:00:00`)
-        : new Date(dateString)
-      if (!dateString || isNaN(date.getTime())) return '-'
-      return date.toLocaleDateString(locale, {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric'
-      })
-    }
+    const getStatusLabel = (status) => orderStatusLabel(status, t)
 
     const loadRestockOrders = async () => {
       try {
         restockError.value = null
-        restockOrders.value = await api.getRestockOrders()
+        const [all] = await Promise.all([api.getRestockOrders(), restockPage.load()])
+        restockOrders.value = all
       } catch (err) {
         restockError.value = t('orders.submitted.loadError', { detail: err.message })
       }
@@ -265,7 +265,11 @@ export default {
       loading,
       error,
       orders,
+      orderRows,
+      orderPager,
       restockOrders,
+      restockRows,
+      restockPager,
       restockError,
       restockTotalCost,
       isExpanded,

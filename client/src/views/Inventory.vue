@@ -10,8 +10,8 @@
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else>
-      <CollapsibleCard id="inventory.stockLevels" :title="`${t('inventory.stockLevels')} (${filteredItems.length} ${t('inventory.skus')})`">
-        <template #summary>{{ t('inventory.summary', { count: filteredItems.length, low: lowStockCount }) }}</template>
+      <CollapsibleCard id="inventory.stockLevels" :title="`${t('inventory.stockLevels')} (${activePager.total} ${t('inventory.skus')})`">
+        <template #summary>{{ t('inventory.summary', { count: activePager.total, low: lowStockCount }) }}</template>
         <template #actions>
           <div class="search-box">
             <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
@@ -36,7 +36,7 @@
             </Tooltip>
           </div>
         </template>
-        <div class="table-container">
+        <div :class="['table-container', { 'is-loading': activePager.loading }]">
           <table>
             <thead>
               <tr>
@@ -92,12 +92,13 @@
                   </td>
                 </tr>
               </template>
-              <tr v-if="filteredItems.length === 0">
+              <tr v-if="activePager.total === 0 && !activePager.loading">
                 <td colspan="5" class="empty-state">{{ t('inventory.noItems') }}</td>
               </tr>
             </tbody>
           </table>
         </div>
+        <Pagination :pager="activePager" />
       </CollapsibleCard>
     </div>
 
@@ -114,14 +115,20 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrencyWithDecimals } from '../utils/currency'
+import { formatCurrencyWithDecimals } from '../pure/currency'
+import { STATUS_CLASS, categoryPillStyle as buildPillStyle, countLowStock, getStockStatusKey, searchInventory, sortByStatus } from '../pure/inventory'
+import { translateCategoryName } from '../pure/labels'
 import InventoryDetailModal from '../components/InventoryDetailModal.vue'
 import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
 import Tooltip from '../components/ui/Tooltip.vue'
 import InfoTip from '../components/ui/InfoTip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
 import ExpandToggle from '../components/ui/ExpandToggle.vue'
+import Pagination from '../components/ui/Pagination.vue'
+import { usePagination, useLocalPagination } from '../composables/usePagination'
 import { useExpandableRows } from '../composables/useDisclosure'
+
+const getStockStatusClass = (item) => STATUS_CLASS[getStockStatusKey(item)]
 
 export default {
   name: 'Inventory',
@@ -131,7 +138,8 @@ export default {
     Tooltip,
     InfoTip,
     TruncatedText,
-    ExpandToggle
+    ExpandToggle,
+    Pagination
   },
   setup() {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
@@ -151,44 +159,31 @@ export default {
     // Use shared filters
     const { selectedLocation, selectedCategory, getCurrentFilters } = useFilters()
 
-    // Stock status order for sorting (using status keys)
-    const STATUS_ORDER = { 'lowStock': 0, 'adequate': 1, 'inStock': 2 }
 
-    // Get stock status key (for sorting and translation)
-    const getStockStatusKey = (item) => {
-      if (item.quantity_on_hand <= item.reorder_point) {
-        return 'lowStock'
-      } else if (item.quantity_on_hand <= item.reorder_point * 1.5) {
-        return 'adequate'
-      } else {
-        return 'inStock'
-      }
-    }
+    const searchActive = computed(() => searchQuery.value.trim() !== '')
 
-    // Computed property to filter items by search query and sort by stock status
-    const filteredItems = computed(() => {
-      let filtered = items.value
-
-      // Apply search filter if query exists
-      if (searchQuery.value.trim()) {
-        const query = searchQuery.value.toLowerCase().trim()
-        filtered = filtered.filter(item =>
-          item.name.toLowerCase().includes(query) ||
-          translateProductName(item.name).toLowerCase().includes(query) ||
-          item.sku.toLowerCase().includes(query)
-        )
-      }
-
-      // Sort by stock status: Low Stock first, then Adequate, then In Stock
-      // Always create a copy to avoid mutating the original array
-      return filtered.slice().sort((a, b) => {
-        const statusA = getStockStatusKey(a)
-        const statusB = getStockStatusKey(b)
-        return STATUS_ORDER[statusA] - STATUS_ORDER[statusB]
-      })
+    const searchResults = computed(() => {
+      if (!searchActive.value) {return items.value}
+      return searchInventory(items.value, searchQuery.value, translateProductName)
     })
 
-    const lowStockCount = computed(() => filteredItems.value.filter(item => getStockStatusKey(item) === 'lowStock').length)
+    const serverPage = usePagination(
+      ({ page, pageSize }) => {
+        const filters = getCurrentFilters()
+        return api.getInventory({ warehouse: filters.warehouse, category: filters.category }, { page, pageSize })
+      },
+      { sources: [selectedLocation, selectedCategory] }
+    )
+    const localPage = useLocalPagination(searchResults)
+
+    watch(searchQuery, () => localPage.reset())
+
+    const filteredItems = computed(() => (
+      searchActive.value ? localPage.pagedItems.value : sortByStatus(serverPage.items.value)
+    ))
+    const activePager = computed(() => (searchActive.value ? localPage.pager : serverPage.pager))
+
+    const lowStockCount = computed(() => countLowStock(searchResults.value))
 
     const { isExpanded, toggle: toggleRow } = useExpandableRows()
 
@@ -198,10 +193,11 @@ export default {
         error.value = null
         const filters = getCurrentFilters()
         // Inventory doesn't support month/status filters, only warehouse and category
-        items.value = await api.getInventory({
-          warehouse: filters.warehouse,
-          category: filters.category
-        })
+        const [all] = await Promise.all([
+          api.getInventory({ warehouse: filters.warehouse, category: filters.category }),
+          serverPage.load()
+        ])
+        items.value = all
       } catch (err) {
         error.value = t('inventory.loadError', { detail: err.message })
       } finally {
@@ -210,8 +206,13 @@ export default {
     }
 
     // Watch for filter changes and reload data
-    watch([selectedLocation, selectedCategory], () => {
-      loadInventory()
+    watch([selectedLocation, selectedCategory], async () => {
+      try {
+        const filters = getCurrentFilters()
+        items.value = await api.getInventory({ warehouse: filters.warehouse, category: filters.category })
+      } catch (err) {
+        error.value = t('inventory.loadError', { detail: err.message })
+      }
     })
 
     const getStockStatus = (item) => {
@@ -219,35 +220,14 @@ export default {
       return t(`status.${key}`)
     }
 
-    const STATUS_CLASS = { 'lowStock': 'danger', 'adequate': 'warning', 'inStock': 'success' }
-
-    const getStockStatusClass = (item) => STATUS_CLASS[getStockStatusKey(item)]
-
-    const translateCategory = (category) => {
-      const categoryMap = {
-        'Circuit Boards': t('categories.circuitBoards'),
-        'Sensors': t('categories.sensors'),
-        'Actuators': t('categories.actuators'),
-        'Controllers': t('categories.controllers'),
-        'Power Supplies': t('categories.powerSupplies')
-      }
-      return categoryMap[category] || category
-    }
+    const translateCategory = (category) => translateCategoryName(category, t)
 
     const showItemDetail = (item) => {
       selectedItem.value = item
       showItemModal.value = true
     }
 
-    const categoryPillStyle = (name) => {
-      const color = categoryColors.value[name]
-      if (!color) return {}
-      return {
-        color,
-        background: `color-mix(in srgb, ${color} 12%, transparent)`,
-        borderColor: `color-mix(in srgb, ${color} 35%, transparent)`
-      }
-    }
+    const categoryPillStyle = (name) => buildPillStyle(categoryColors.value[name])
 
     const loadCategories = async () => {
       try {
@@ -270,6 +250,7 @@ export default {
       items,
       searchQuery,
       filteredItems,
+      activePager,
       getStockStatus,
       getStockStatusClass,
       translateCategory,

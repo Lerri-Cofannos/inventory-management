@@ -100,7 +100,8 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrency } from '../utils/currency'
+import { formatCurrency } from '../pure/currency'
+import { costTotal, percentOfTotal as percentOf } from '../pure/spending'
 import Tooltip from './ui/Tooltip.vue'
 
 const { t, currentCurrency } = useI18n()
@@ -118,22 +119,18 @@ const props = defineProps({
 
 const emit = defineEmits(['close'])
 
-const totalCosts = computed(() => {
-  if (!props.costData) return 0
-  return props.costData.procurement + props.costData.operational +
-         props.costData.labor + props.costData.overhead
-})
+const totalCosts = computed(() => costTotal(props.costData))
 
 const monthLabel = computed(() => {
-  if (!props.costData) return ''
+  if (!props.costData) {return ''}
   return t(`months.${props.costData.month.toLowerCase()}`)
 })
 
 const formatAmount = (value) => formatCurrency(value, currentCurrency.value)
 
 const percentOfTotal = (value) => {
-  if (!props.costData || totalCosts.value === 0) return '0.0'
-  return ((value / totalCosts.value) * 100).toFixed(1)
+  if (!props.costData) {return '0.0'}
+  return percentOf(value, totalCosts.value)
 }
 
 const close = () => {

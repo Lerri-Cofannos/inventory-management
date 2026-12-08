@@ -174,7 +174,7 @@ export default {
         } else {
           // Remove from API tasks
           await api.deleteTask(taskId)
-          apiTasks.value = apiTasks.value.filter(t => t.id !== taskId)
+          apiTasks.value = apiTasks.value.filter(task => task.id !== taskId)
         }
       } catch (err) {
         taskError.value = 'tasks.errors.deleteFailed'
@@ -192,7 +192,7 @@ export default {
         } else {
           // Toggle API task
           const updatedTask = await api.toggleTask(taskId)
-          const index = apiTasks.value.findIndex(t => t.id === taskId)
+          const index = apiTasks.value.findIndex(task => task.id === taskId)
           if (index !== -1) {
             apiTasks.value[index] = updatedTask
           }
@@ -576,6 +576,11 @@ body {
 
 .table-container {
   overflow-x: auto;
+}
+
+.table-container.is-loading {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 table {

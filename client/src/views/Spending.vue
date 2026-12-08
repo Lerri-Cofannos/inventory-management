@@ -127,8 +127,8 @@
 
         <!-- Recent Transactions -->
         <CollapsibleCard id="finance.transactions" class="transactions-card" :title="t('finance.transactions.title')" :default-open="false">
-          <template #summary>{{ t('finance.transactions.summary', { count: recentTransactions.length }) }}</template>
-          <div class="transactions-table-container">
+          <template #summary>{{ t('finance.transactions.summary', { count: transactionsPager.total }) }}</template>
+          <div :class="['transactions-table-container', { 'is-loading': transactionsPager.loading }]">
             <table class="transactions-table">
               <thead>
                 <tr>
@@ -140,11 +140,11 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-if="recentTransactions.length === 0" class="empty-row">
+                <tr v-if="transactionsPager.total === 0 && !transactionsPager.loading" class="empty-row">
                   <td colspan="5">{{ t('finance.transactions.empty') }}</td>
                 </tr>
                 <tr
-                  v-for="transaction in recentTransactions"
+                  v-for="transaction in transactionRows"
                   :key="transaction.id"
                   class="clickable-row"
                   @click="handleTransactionClick(transaction)"
@@ -158,6 +158,7 @@
               </tbody>
             </table>
           </div>
+          <Pagination :pager="transactionsPager" />
         </CollapsibleCard>
       </div>
     </div>
@@ -221,13 +222,34 @@
 </template>
 
 <script>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrency as formatCurrencyUtil, formatCurrencyWithDecimals, convertAmount } from '../utils/currency'
+import { formatCurrency as formatCurrencyUtil, formatCurrencyWithDecimals, convertAmount } from '../pure/currency'
+import {
+  buildMonthlyRevenue,
+  computeProfitMargin,
+  computeRevenueMetrics,
+  currencySymbol as symbolFor,
+  filterByPeriod,
+  filterMonthlyByPeriod,
+  findPeakMonth,
+  findTopCategory,
+  formatCompactAmount,
+  getStackedTotal,
+  maxRevenueValue,
+  maxStackedTotal,
+  summarizeSpending,
+  totalCostsOf
+} from '../pure/spending'
+import { getAxisTicks, niceCeil, scaleToPercent } from '../pure/charts'
+import { formatDateShort as formatShortDate } from '../pure/dates'
+import { translateMonthName, translateSpendingCategory } from '../pure/labels'
 import CostDetailModal from '../components/CostDetailModal.vue'
 import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
+import Pagination from '../components/ui/Pagination.vue'
+import { usePagination, useLocalPagination } from '../composables/usePagination'
 import Tooltip from '../components/ui/Tooltip.vue'
 import InfoTip from '../components/ui/InfoTip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
@@ -238,6 +260,7 @@ export default {
   components: {
     CostDetailModal,
     CollapsibleCard,
+    Pagination,
     Tooltip,
     InfoTip,
     TruncatedText,
@@ -268,91 +291,35 @@ export default {
 
     // Filtered monthly spending for summary calculations only
     const filteredMonthlySpending = computed(() => {
-      if (selectedPeriod.value === 'all') {
-        return allMonthlySpending.value
-      }
-
-      // Extract month name from YYYY-MM format
-      const monthMap = {
-        '01': 'Jan', '02': 'Feb', '03': 'Mar', '04': 'Apr',
-        '05': 'May', '06': 'Jun', '07': 'Jul', '08': 'Aug',
-        '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Dec'
-      }
-      const selectedMonth = monthMap[selectedPeriod.value.split('-')[1]]
-      return allMonthlySpending.value.filter(m => m.month === selectedMonth)
+      return filterMonthlyByPeriod(allMonthlySpending.value, selectedPeriod.value)
     })
 
     const categorySpending = computed(() => {
       return allCategorySpending.value
     })
 
-    const matchesSelectedPeriod = (dateString) => {
-      if (selectedPeriod.value === 'all') return true
-      return typeof dateString === 'string' && dateString.slice(0, 7) === selectedPeriod.value
-    }
-
     const recentTransactions = computed(() => {
-      if (selectedPeriod.value === 'all') {
-        return allTransactions.value
-      }
-      // Filter transactions by selected month
-      return allTransactions.value.filter(t => matchesSelectedPeriod(t.date))
+      return filterByPeriod(allTransactions.value, 'date', selectedPeriod.value)
     })
 
     const summary = computed(() => {
       // Recalculate summary based on filteredMonthlySpending (not the chart data)
-      if (filteredMonthlySpending.value.length === 0) {
-        return summaryData.value
-      }
-
-      const totals = filteredMonthlySpending.value.reduce((acc, month) => ({
-        procurement: acc.procurement + month.procurement,
-        operational: acc.operational + month.operational,
-        labor: acc.labor + month.labor,
-        overhead: acc.overhead + month.overhead
-      }), { procurement: 0, operational: 0, labor: 0, overhead: 0 })
-
-      return {
-        total_procurement_cost: totals.procurement,
-        total_operational_cost: totals.operational,
-        total_labor_cost: totals.labor,
-        total_overhead: totals.overhead,
-        procurement_change: summaryData.value.procurement_change || 0,
-        operational_change: summaryData.value.operational_change || 0,
-        labor_change: summaryData.value.labor_change || 0,
-        overhead_change: summaryData.value.overhead_change || 0
-      }
+      return summarizeSpending(filteredMonthlySpending.value, summaryData.value)
     })
 
     // Filtered orders based on selected period
     const filteredOrders = computed(() => {
-      if (selectedPeriod.value === 'all') {
-        return allOrders.value
-      }
-
-      // Filter orders by selected month
-      return allOrders.value.filter(order => matchesSelectedPeriod(order.order_date))
+      return filterByPeriod(allOrders.value, 'order_date', selectedPeriod.value)
     })
 
     // Revenue metrics from filtered orders
     const revenueMetrics = computed(() => {
-      const totalRevenue = filteredOrders.value.reduce((sum, order) => sum + (order.total_value || 0), 0)
-      const orderCount = filteredOrders.value.length
-      const avgOrderValue = orderCount > 0 ? totalRevenue / orderCount : 0
-
-      return {
-        totalRevenue,
-        orderCount,
-        avgOrderValue
-      }
+      return computeRevenueMetrics(filteredOrders.value)
     })
 
     // Total costs from summary
     const totalCosts = computed(() => {
-      return summary.value.total_procurement_cost +
-             summary.value.total_operational_cost +
-             summary.value.total_labor_cost +
-             summary.value.total_overhead
+      return totalCostsOf(summary.value)
     })
 
     // Net profit
@@ -362,51 +329,29 @@ export default {
 
     // Profit margin percentage
     const profitMargin = computed(() => {
-      if (revenueMetrics.value.totalRevenue === 0) return 0
-      return ((netProfit.value / revenueMetrics.value.totalRevenue) * 100).toFixed(1)
+      return computeProfitMargin(revenueMetrics.value.totalRevenue, netProfit.value)
     })
 
     // Monthly revenue data for chart
     const monthlyRevenue = computed(() => {
-      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-      // Initialize all months
-      const revenueByMonth = monthNames.map(month => ({
-        month,
-        revenue: 0,
-        costs: 0
-      }))
-
-      // Calculate revenue from orders
-      allOrders.value.forEach(order => {
-        const orderDate = parseLocalDate(order.order_date)
-        if (!orderDate) return
-        const monthIndex = orderDate.getMonth()
-        if (monthIndex >= 0 && monthIndex < 12) {
-          revenueByMonth[monthIndex].revenue += order.total_value || 0
-        }
-      })
-
-      // Add costs from spending data
-      allMonthlySpending.value.forEach(spending => {
-        const monthIndex = monthNames.indexOf(spending.month)
-        if (monthIndex >= 0) {
-          revenueByMonth[monthIndex].costs = spending.procurement + spending.operational + spending.labor + spending.overhead
-        }
-      })
-
-      return revenueByMonth
+      return buildMonthlyRevenue(allOrders.value, allMonthlySpending.value)
     })
 
     // Max value for chart scaling
     const revenueScale = computed(() => {
-      const values = monthlyRevenue.value.flatMap(m => [m.revenue, m.costs])
-      return niceCeil(Math.max(0, ...values))
+      return niceCeil(maxRevenueValue(monthlyRevenue.value))
     })
 
     const costFlowScale = computed(() => {
-      return niceCeil(Math.max(0, ...monthlySpending.value.map(getStackedTotal)))
+      return niceCeil(maxStackedTotal(monthlySpending.value))
     })
+
+    const periodActive = computed(() => selectedPeriod.value !== 'all')
+    const serverTransactions = usePagination(({ page, pageSize }) => api.getTransactions({ page, pageSize }))
+    const localTransactions = useLocalPagination(recentTransactions)
+    watch(selectedPeriod, () => localTransactions.reset())
+    const transactionRows = computed(() => (periodActive.value ? localTransactions.pagedItems.value : serverTransactions.items.value))
+    const transactionsPager = computed(() => (periodActive.value ? localTransactions.pager : serverTransactions.pager))
 
     const revenueTicks = computed(() => getAxisTicks(revenueScale.value))
 
@@ -421,7 +366,8 @@ export default {
           api.getMonthlySpending(),
           api.getCategorySpending(),
           api.getTransactions(),
-          api.getOrders()
+          api.getOrders(),
+          serverTransactions.load()
         ])
 
         summaryData.value = summaryRes
@@ -445,7 +391,7 @@ export default {
     }
 
     const currencySymbol = computed(() => {
-      return currentCurrency.value === 'JPY' ? '¥' : '$'
+      return symbolFor(currentCurrency.value)
     })
 
     const tooltip = (label, value) => {
@@ -453,95 +399,18 @@ export default {
     }
 
     const formatCompact = (usdAmount) => {
-      const amount = convertAmount(usdAmount, currentCurrency.value)
-      if (Math.abs(amount) >= 1000000) return `${currencySymbol.value}${(amount / 1000000).toFixed(1)}M`
-      if (Math.abs(amount) >= 1000) return `${currencySymbol.value}${Math.round(amount / 1000)}K`
-      return `${currencySymbol.value}${Math.round(amount)}`
+      return formatCompactAmount(convertAmount(usdAmount, currentCurrency.value), currencySymbol.value)
     }
 
-    function niceCeil(value) {
-      if (!(value > 0)) return 0
-      const magnitude = Math.pow(10, Math.floor(Math.log10(value)))
-      const steps = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
-      const step = steps.find(s => s * magnitude >= value)
-      return step * magnitude
-    }
+    const getBarHeight = (value) => scaleToPercent(value, costFlowScale.value)
 
-    function getAxisTicks(scale) {
-      return [4, 3, 2, 1, 0].map(step => ({ key: step, value: (scale * step) / 4 }))
-    }
+    const getRevenueBarHeight = (value) => scaleToPercent(value, revenueScale.value)
 
-    function getStackedTotal(month) {
-      return month.procurement + month.operational + month.labor + month.overhead
-    }
+    const formatDateShort = formatShortDate
 
-    const getBarHeight = (value) => {
-      if (costFlowScale.value === 0) return 0
-      return (value / costFlowScale.value) * 100
-    }
+    const translateMonth = (month) => translateMonthName(month, t)
 
-    const getRevenueBarHeight = (value) => {
-      if (revenueScale.value === 0) return 0
-      return (value / revenueScale.value) * 100
-    }
-
-    // Parses YYYY-MM-DD as a local date and datetimes without offset as local time
-    function parseLocalDate(dateString) {
-      if (typeof dateString !== 'string') return null
-      const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString)
-      const date = dateOnly
-        ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
-        : new Date(dateString)
-      return isNaN(date.getTime()) ? null : date
-    }
-
-    const formatDateShort = (dateString) => {
-      const date = parseLocalDate(dateString)
-      if (!date) return '-'
-      const month = (date.getMonth() + 1).toString().padStart(2, '0')
-      const day = date.getDate().toString().padStart(2, '0')
-      const year = date.getFullYear().toString().slice(-2)
-      return `${month}/${day}/${year}`
-    }
-
-    const translateMonth = (month) => {
-      const monthMap = {
-        'Jan': t('months.jan'),
-        'Feb': t('months.feb'),
-        'Mar': t('months.mar'),
-        'Apr': t('months.apr'),
-        'May': t('months.may'),
-        'Jun': t('months.jun'),
-        'Jul': t('months.jul'),
-        'Aug': t('months.aug'),
-        'Sep': t('months.sep'),
-        'Oct': t('months.oct'),
-        'Nov': t('months.nov'),
-        'Dec': t('months.dec')
-      }
-      return monthMap[month] || month
-    }
-
-    const translateCategory = (category) => {
-      // First try spending categories
-      const spendingCategoryMap = {
-        'Raw Materials': t('spendingCategories.rawMaterials'),
-        'Components': t('spendingCategories.components'),
-        'Equipment': t('spendingCategories.equipment'),
-        'Consumables': t('spendingCategories.consumables')
-      }
-
-      // Then try product categories
-      const productCategoryMap = {
-        'Circuit Boards': t('categories.circuitBoards'),
-        'Sensors': t('categories.sensors'),
-        'Actuators': t('categories.actuators'),
-        'Controllers': t('categories.controllers'),
-        'Power Supplies': t('categories.powerSupplies')
-      }
-
-      return spendingCategoryMap[category] || productCategoryMap[category] || category
-    }
+    const translateCategory = (category) => translateSpendingCategory(category, t)
 
     const handleTransactionClick = (transaction) => {
       selectedTransaction.value = transaction
@@ -563,7 +432,7 @@ export default {
     }
 
     const moveTip = (event) => {
-      if (!tip.value.visible) return
+      if (!tip.value.visible) {return}
       tip.value = { ...tip.value, x: event.clientX, y: event.clientY }
     }
 
@@ -572,14 +441,14 @@ export default {
     }
 
     const costFlowSummary = computed(() => {
-      if (monthlySpending.value.length === 0) return ''
-      const peak = monthlySpending.value.reduce((best, m) => getStackedTotal(m) > getStackedTotal(best) ? m : best)
+      const peak = findPeakMonth(monthlySpending.value)
+      if (!peak) {return ''}
       return t('finance.monthlyCostFlow.summary', { month: translateMonth(peak.month), amount: formatCurrency(getStackedTotal(peak)) })
     })
 
     const categorySummary = computed(() => {
-      if (categorySpending.value.length === 0) return ''
-      const top = categorySpending.value.reduce((best, c) => c.amount > best.amount ? c : best)
+      const top = findTopCategory(categorySpending.value)
+      if (!top) {return ''}
       return t('finance.categorySpending.summary', { category: translateCategory(top.category), amount: formatCurrency(top.amount) })
     })
 
@@ -591,7 +460,8 @@ export default {
       error,
       monthlySpending,
       categorySpending,
-      recentTransactions,
+      transactionRows,
+      transactionsPager,
       revenueMetrics,
       totalCosts,
       netProfit,

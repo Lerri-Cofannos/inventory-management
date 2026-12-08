@@ -33,7 +33,7 @@
         <div v-if="backlogItems.length === 0" class="backlog-empty">
           <p class="backlog-empty-text">{{ t('backlog.noItems') }}</p>
         </div>
-        <div v-else class="table-container">
+        <div v-else :class="['table-container', { 'is-loading': backlogPager.loading }]">
           <table class="backlog-table">
             <thead>
               <tr>
@@ -49,7 +49,7 @@
               </tr>
             </thead>
             <tbody>
-              <template v-for="item in backlogItems" :key="item.id">
+              <template v-for="item in backlogRows" :key="item.id">
                 <tr>
                   <td><strong>{{ item.order_id }}</strong></td>
                   <td><TruncatedText :text="translateProductName(item.item_name)" max-width="320px" /></td>
@@ -97,6 +97,7 @@
             </tbody>
           </table>
         </div>
+        <Pagination v-if="backlogItems.length > 0" :pager="backlogPager" />
       </CollapsibleCard>
     </div>
   </div>
@@ -112,34 +113,32 @@ import ExpandToggle from '../components/ui/ExpandToggle.vue'
 import InfoTip from '../components/ui/InfoTip.vue'
 import Tooltip from '../components/ui/Tooltip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
+import Pagination from '../components/ui/Pagination.vue'
+import { usePagination } from '../composables/usePagination'
+import { translatePriorityLabel } from '../pure/labels'
+import { filterByField } from '../pure/inventory'
 
 export default {
   name: 'Backlog',
-  components: { CollapsibleCard, ExpandToggle, InfoTip, Tooltip, TruncatedText },
+  components: { CollapsibleCard, ExpandToggle, InfoTip, Tooltip, TruncatedText, Pagination },
   setup() {
     const { t, translateProductName } = useI18n()
     const loading = ref(true)
     const error = ref(null)
     const backlogItems = ref([])
     const { isExpanded, toggle: toggleRow } = useExpandableRows()
+    const backlogPage = usePagination(({ page, pageSize }) => api.getBacklog({ page, pageSize }))
+    const backlogRows = backlogPage.items
+    const backlogPager = backlogPage.pager
 
-    const translatePriority = (priority) => {
-      const priorityMap = {
-        'high': t('priority.high'),
-        'medium': t('priority.medium'),
-        'low': t('priority.low'),
-        'High': t('priority.high'),
-        'Medium': t('priority.medium'),
-        'Low': t('priority.low')
-      }
-      return priorityMap[priority] || priority
-    }
+    const translatePriority = (priority) => translatePriorityLabel(priority, t)
 
     const loadBacklog = async () => {
       try {
         loading.value = true
         error.value = null
-        backlogItems.value = await api.getBacklog()
+        const [all] = await Promise.all([api.getBacklog(), backlogPage.load()])
+        backlogItems.value = all
       } catch (err) {
         error.value = t('backlog.loadError', { message: err.message })
       } finally {
@@ -148,7 +147,7 @@ export default {
     }
 
     const getBacklogByPriority = (priority) => {
-      return backlogItems.value.filter(item => item.priority === priority)
+      return filterByField(backlogItems.value, 'priority', priority)
     }
 
     onMounted(loadBacklog)
@@ -158,6 +157,8 @@ export default {
       loading,
       error,
       backlogItems,
+      backlogRows,
+      backlogPager,
       isExpanded,
       toggleRow,
       getBacklogByPriority,

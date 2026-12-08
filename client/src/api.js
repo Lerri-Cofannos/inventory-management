@@ -1,14 +1,12 @@
 import axios from 'axios'
+import { buildQueryString, paginationParams } from './pure/query'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001/api'
 
 export const api = {
-  async getInventory(filters = {}) {
-    const params = new URLSearchParams()
-    if (filters.warehouse && filters.warehouse !== 'all') params.append('warehouse', filters.warehouse)
-    if (filters.category && filters.category !== 'all') params.append('category', filters.category)
-
-    const response = await axios.get(`${API_BASE_URL}/inventory?${params.toString()}`)
+  async getInventory(filters = {}, pagination = null) {
+    const query = buildQueryString(filters, ['warehouse', 'category'], pagination)
+    const response = await axios.get(`${API_BASE_URL}/inventory?${query}`)
     return response.data
   },
 
@@ -17,16 +15,14 @@ export const api = {
     return response.data
   },
 
-  async getCategories() {
-    const response = await axios.get(`${API_BASE_URL}/categories`)
+  async getCategories(pagination = null) {
+    const response = await axios.get(`${API_BASE_URL}/categories`, { params: paginationParams(pagination) })
     return response.data
   },
 
-  async getCategoryInsights(filters = {}) {
-    const params = new URLSearchParams()
-    if (filters.warehouse && filters.warehouse !== 'all') params.append('warehouse', filters.warehouse)
-
-    const response = await axios.get(`${API_BASE_URL}/categories/insights?${params.toString()}`)
+  async getCategoryInsights(filters = {}, pagination = null) {
+    const query = buildQueryString(filters, ['warehouse'], pagination)
+    const response = await axios.get(`${API_BASE_URL}/categories/insights?${query}`)
     return response.data
   },
 
@@ -35,14 +31,9 @@ export const api = {
     return response.data
   },
 
-  async getOrders(filters = {}) {
-    const params = new URLSearchParams()
-    if (filters.warehouse && filters.warehouse !== 'all') params.append('warehouse', filters.warehouse)
-    if (filters.category && filters.category !== 'all') params.append('category', filters.category)
-    if (filters.status && filters.status !== 'all') params.append('status', filters.status)
-    if (filters.month && filters.month !== 'all') params.append('month', filters.month)
-
-    const response = await axios.get(`${API_BASE_URL}/orders?${params.toString()}`)
+  async getOrders(filters = {}, pagination = null) {
+    const query = buildQueryString(filters, ['warehouse', 'category', 'status', 'month'], pagination)
+    const response = await axios.get(`${API_BASE_URL}/orders?${query}`)
     return response.data
   },
 
@@ -51,24 +42,19 @@ export const api = {
     return response.data
   },
 
-  async getDemandForecasts() {
-    const response = await axios.get(`${API_BASE_URL}/demand`)
+  async getDemandForecasts(pagination = null) {
+    const response = await axios.get(`${API_BASE_URL}/demand`, { params: paginationParams(pagination) })
     return response.data
   },
 
-  async getBacklog() {
-    const response = await axios.get(`${API_BASE_URL}/backlog`)
+  async getBacklog(pagination = null) {
+    const response = await axios.get(`${API_BASE_URL}/backlog`, { params: paginationParams(pagination) })
     return response.data
   },
 
   async getDashboardSummary(filters = {}) {
-    const params = new URLSearchParams()
-    if (filters.warehouse && filters.warehouse !== 'all') params.append('warehouse', filters.warehouse)
-    if (filters.category && filters.category !== 'all') params.append('category', filters.category)
-    if (filters.status && filters.status !== 'all') params.append('status', filters.status)
-    if (filters.month && filters.month !== 'all') params.append('month', filters.month)
-
-    const response = await axios.get(`${API_BASE_URL}/dashboard/summary?${params.toString()}`)
+    const query = buildQueryString(filters, ['warehouse', 'category', 'status', 'month'])
+    const response = await axios.get(`${API_BASE_URL}/dashboard/summary?${query}`)
     return response.data
   },
 
@@ -87,35 +73,25 @@ export const api = {
     return response.data
   },
 
-  async getTransactions() {
-    const response = await axios.get(`${API_BASE_URL}/spending/transactions`)
+  async getTransactions(pagination = null) {
+    const response = await axios.get(`${API_BASE_URL}/spending/transactions`, { params: paginationParams(pagination) })
     return response.data
   },
 
-  async getQuarterlyReports(filters = {}) {
-    const params = new URLSearchParams()
-    if (filters.warehouse && filters.warehouse !== 'all') params.append('warehouse', filters.warehouse)
-    if (filters.category && filters.category !== 'all') params.append('category', filters.category)
-    if (filters.status && filters.status !== 'all') params.append('status', filters.status)
-    if (filters.month && filters.month !== 'all') params.append('month', filters.month)
-
-    const response = await axios.get(`${API_BASE_URL}/reports/quarterly?${params.toString()}`)
+  async getQuarterlyReports(filters = {}, pagination = null) {
+    const query = buildQueryString(filters, ['warehouse', 'category', 'status', 'month'], pagination)
+    const response = await axios.get(`${API_BASE_URL}/reports/quarterly?${query}`)
     return response.data
   },
 
-  async getMonthlyTrends(filters = {}) {
-    const params = new URLSearchParams()
-    if (filters.warehouse && filters.warehouse !== 'all') params.append('warehouse', filters.warehouse)
-    if (filters.category && filters.category !== 'all') params.append('category', filters.category)
-    if (filters.status && filters.status !== 'all') params.append('status', filters.status)
-    if (filters.month && filters.month !== 'all') params.append('month', filters.month)
-
-    const response = await axios.get(`${API_BASE_URL}/reports/monthly-trends?${params.toString()}`)
+  async getMonthlyTrends(filters = {}, pagination = null) {
+    const query = buildQueryString(filters, ['warehouse', 'category', 'status', 'month'], pagination)
+    const response = await axios.get(`${API_BASE_URL}/reports/monthly-trends?${query}`)
     return response.data
   },
 
-  async getTasks() {
-    const response = await axios.get(`${API_BASE_URL}/tasks`)
+  async getTasks(pagination = null) {
+    const response = await axios.get(`${API_BASE_URL}/tasks`, { params: paginationParams(pagination) })
     return response.data
   },
 
@@ -139,13 +115,13 @@ export const api = {
     return response.data
   },
 
-  async getRestockRecommendations(budget) {
-    const response = await axios.get(`${API_BASE_URL}/restocking/recommendations`, { params: { budget } })
+  async getRestockRecommendations(budget, pagination = null) {
+    const response = await axios.get(`${API_BASE_URL}/restocking/recommendations`, { params: { budget, ...paginationParams(pagination) } })
     return response.data
   },
 
-  async getRestockOrders() {
-    const response = await axios.get(`${API_BASE_URL}/restocking/orders`)
+  async getRestockOrders(pagination = null) {
+    const response = await axios.get(`${API_BASE_URL}/restocking/orders`, { params: paginationParams(pagination) })
     return response.data
   },
 

@@ -93,20 +93,12 @@ import { computed } from 'vue'
 import { useI18n } from '../composables/useI18n'
 import Tooltip from './ui/Tooltip.vue'
 import TruncatedText from './ui/TruncatedText.vue'
+import { translatePriorityLabel } from '../pure/labels'
+import { backlogShortage } from '../pure/inventory'
 
 const { t, translateProductName } = useI18n()
 
-const translatePriority = (priority) => {
-  const priorityMap = {
-    'high': t('priority.high'),
-    'medium': t('priority.medium'),
-    'low': t('priority.low'),
-    'High': t('priority.high'),
-    'Medium': t('priority.medium'),
-    'Low': t('priority.low')
-  }
-  return priorityMap[priority] || priority
-}
+const translatePriority = (priority) => translatePriorityLabel(priority, t)
 
 const props = defineProps({
   isOpen: {
@@ -121,10 +113,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close'])
 
-const shortage = computed(() => {
-  if (!props.backlogItem) return 0
-  return props.backlogItem.quantity_needed - props.backlogItem.quantity_available
-})
+const shortage = computed(() => backlogShortage(props.backlogItem))
 
 const close = () => {
   emit('close')

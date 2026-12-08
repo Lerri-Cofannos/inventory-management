@@ -70,6 +70,9 @@
         {{ t('profile.logout') }}
       </button>
     </div>
+    <div v-if="logoutNoticeVisible" class="logout-notice" role="status">
+      {{ t('profile.logoutNotice') }}
+    </div>
   </div>
 </template>
 
@@ -85,7 +88,7 @@ defineProps({
   }
 })
 
-const { currentUser, logout, getInitials } = useAuth()
+const { currentUser, logout, getInitials, logoutNoticeVisible } = useAuth()
 const { t } = useI18n()
 
 const isDropdownOpen = ref(false)
@@ -224,6 +227,20 @@ const handleLogout = () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.logout-notice {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  color: var(--text);
+  white-space: nowrap;
+  z-index: 100;
 }
 
 .dropdown-divider {

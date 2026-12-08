@@ -71,6 +71,7 @@
 import { useAuth } from '../composables/useAuth'
 import { useI18n } from '../composables/useI18n'
 import Tooltip from './ui/Tooltip.vue'
+import { formatLocaleDate } from '../pure/dates'
 
 const { currentUser, getInitials } = useAuth()
 const { t, currentLocale } = useI18n()
@@ -88,15 +89,8 @@ const close = () => {
   emit('close')
 }
 
-const formatDate = (dateString) => {
-  const date = new Date(dateString)
-  const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-  return date.toLocaleDateString(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  })
-}
+const formatDate = (dateString) =>
+  formatLocaleDate(dateString, currentLocale.value, { year: 'numeric', month: 'long', day: 'numeric' })
 </script>
 
 <style scoped>

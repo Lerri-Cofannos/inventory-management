@@ -23,15 +23,15 @@ let showTimer = null
 const position = () => {
   const trigger = triggerEl.value
   const tip = tipEl.value
-  if (!trigger || !tip) return
+  if (!trigger || !tip) {return}
   const r = trigger.getBoundingClientRect()
   const tw = tip.offsetWidth
   const th = tip.offsetHeight
   let place = props.placement === 'bottom' ? 'bottom' : 'top'
   const roomTop = r.top - GAP - th >= MARGIN
   const roomBottom = r.bottom + GAP + th <= window.innerHeight - MARGIN
-  if (place === 'top' && !roomTop && roomBottom) place = 'bottom'
-  else if (place === 'bottom' && !roomBottom && roomTop) place = 'top'
+  if (place === 'top' && !roomTop && roomBottom) {place = 'bottom'}
+  else if (place === 'bottom' && !roomBottom && roomTop) {place = 'top'}
   const top = place === 'top' ? r.top - GAP - th : r.bottom + GAP
   let left = r.left + r.width / 2 - tw / 2
   left = Math.max(MARGIN, Math.min(left, window.innerWidth - tw - MARGIN))
@@ -39,11 +39,11 @@ const position = () => {
 }
 
 const onViewportChange = () => {
-  if (visible.value) hide()
+  if (visible.value) {hide()}
 }
 
 const show = async () => {
-  if (props.disabled || !props.text) return
+  if (props.disabled || !props.text) {return}
   visible.value = true
   await nextTick()
   position()
@@ -60,7 +60,7 @@ const onEnter = () => {
 }
 
 const onKeydown = (e) => {
-  if (e.key === 'Escape') hide()
+  if (e.key === 'Escape') {hide()}
 }
 
 watch(visible, (v) => {
@@ -74,7 +74,7 @@ watch(visible, (v) => {
 })
 
 watch(() => [props.disabled, props.text], () => {
-  if (props.disabled || !props.text) hide()
+  if (props.disabled || !props.text) {hide()}
 })
 
 onBeforeUnmount(() => {

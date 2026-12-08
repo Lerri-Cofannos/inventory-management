@@ -91,7 +91,9 @@
 import { useI18n } from '../composables/useI18n'
 import Tooltip from './ui/Tooltip.vue'
 import TruncatedText from './ui/TruncatedText.vue'
-import { formatCurrency } from '../utils/currency'
+import { formatCurrency } from '../pure/currency'
+import { formatLocaleDate } from '../pure/dates'
+import { productStockBadgeClass, translateCategoryName } from '../pure/labels'
 
 const { t, currentLocale, currentCurrency, translateProductName, translateWarehouse } = useI18n()
 
@@ -112,37 +114,21 @@ const close = () => {
   emit('close')
 }
 
-const formatDate = (dateString) => {
-  if (!dateString) return '-'
-  const date = new Date(dateString)
-  if (isNaN(date.getTime())) return '-'
-  const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-  return date.toLocaleDateString(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  })
-}
+const formatDate = (dateString) =>
+  formatLocaleDate(dateString, currentLocale.value, { year: 'numeric', month: 'long', day: 'numeric' })
 
 const formatUnits = (value) => {
-  if (value === null || value === undefined) return '-'
+  if (value === null || value === undefined) {return '-'}
   return `${value} ${t('productDetail.units')}`
 }
 
 const translateCategory = (category) => {
-  if (category === 'Unknown') return t('productDetail.unknown')
-  const categoryMap = {
-    'Circuit Boards': t('categories.circuitBoards'),
-    'Sensors': t('categories.sensors'),
-    'Actuators': t('categories.actuators'),
-    'Controllers': t('categories.controllers'),
-    'Power Supplies': t('categories.powerSupplies')
-  }
-  return categoryMap[category] || category
+  if (category === 'Unknown') {return t('productDetail.unknown')}
+  return translateCategoryName(category, t)
 }
 
 const translateWarehouseName = (warehouse) => {
-  if (warehouse === 'Unknown') return t('productDetail.unknown')
+  if (warehouse === 'Unknown') {return t('productDetail.unknown')}
   return translateWarehouse(warehouse)
 }
 
@@ -152,16 +138,11 @@ const translateStockLevel = (stockLevel) => {
     'Low Stock': t('status.lowStock'),
     'Out of Stock': t('productDetail.outOfStock')
   }
-  if (stockLevel === 'Unknown') return t('productDetail.unknown')
+  if (stockLevel === 'Unknown') {return t('productDetail.unknown')}
   return stockMap[stockLevel] || stockLevel
 }
 
-const getStockBadgeClass = (stockLevel) => {
-  if (stockLevel === 'In Stock') return 'success'
-  if (stockLevel === 'Low Stock') return 'warning'
-  if (stockLevel === 'Out of Stock') return 'danger'
-  return 'info'
-}
+const getStockBadgeClass = productStockBadgeClass
 </script>
 
 <style scoped>

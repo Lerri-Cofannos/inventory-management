@@ -108,19 +108,12 @@
 import { computed } from 'vue'
 import { useI18n } from '../composables/useI18n'
 import Tooltip from './ui/Tooltip.vue'
-import { formatCurrencyWithDecimals } from '../utils/currency'
+import { formatCurrencyWithDecimals } from '../pure/currency'
+import { formatUnitsDelta, getStockStatusKey, inventoryValue, stockPercentage as percentOfReorder, STATUS_CLASS, unitsVsReorder as unitsDelta } from '../pure/inventory'
+import { translateCategoryName } from '../pure/labels'
 
 const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
 
-const CATEGORY_KEYS = {
-  'Circuit Boards': 'circuitBoards',
-  'Sensors': 'sensors',
-  'Actuators': 'actuators',
-  'Controllers': 'controllers',
-  'Power Supplies': 'powerSupplies'
-}
-
-const STATUS_TONE = { 'lowStock': 'danger', 'adequate': 'warning', 'inStock': 'success' }
 
 const props = defineProps({
   isOpen: {
@@ -135,15 +128,9 @@ const props = defineProps({
 
 const emit = defineEmits(['close'])
 
-const totalValue = computed(() => {
-  if (!props.inventoryItem) return 0
-  return props.inventoryItem.quantity_on_hand * props.inventoryItem.unit_cost
-})
+const totalValue = computed(() => inventoryValue(props.inventoryItem))
 
-const stockPercentage = computed(() => {
-  if (!props.inventoryItem || props.inventoryItem.reorder_point === 0) return 0
-  return Math.round((props.inventoryItem.quantity_on_hand / props.inventoryItem.reorder_point) * 100)
-})
+const stockPercentage = computed(() => percentOfReorder(props.inventoryItem))
 
 const close = () => {
   emit('close')
@@ -151,45 +138,28 @@ const close = () => {
 
 const stockStatusKey = computed(() => {
   const item = props.inventoryItem
-  if (!item) return null
-  if (item.quantity_on_hand <= item.reorder_point) {
-    return 'lowStock'
-  } else if (item.quantity_on_hand <= item.reorder_point * 1.5) {
-    return 'adequate'
-  } else {
-    return 'inStock'
-  }
+  return item ? getStockStatusKey(item) : null
 })
 
 const stockStatusLabel = computed(() => {
   return stockStatusKey.value ? t(`status.${stockStatusKey.value}`) : t('inventoryDetail.unknown')
 })
 
-const stockTone = computed(() => STATUS_TONE[stockStatusKey.value] || 'success')
+const stockTone = computed(() => STATUS_CLASS[stockStatusKey.value] || 'success')
 
 const iconClass = computed(() => `${stockTone.value}-icon`)
 
 const summaryCardClass = computed(() => `${stockTone.value}-card`)
 
-const unitsVsReorder = computed(() => {
-  if (!props.inventoryItem) return 0
-  return props.inventoryItem.quantity_on_hand - props.inventoryItem.reorder_point
-})
+const unitsVsReorder = computed(() => unitsDelta(props.inventoryItem))
 
-const unitsVsReorderLabel = computed(() => {
-  const delta = unitsVsReorder.value
-  const sign = delta > 0 ? '+' : ''
-  return `${sign}${delta} ${t('inventoryDetail.units')}`
-})
+const unitsVsReorderLabel = computed(() => formatUnitsDelta(unitsVsReorder.value, t('inventoryDetail.units')))
 
 const unitsVsReorderClass = computed(() => stockTone.value === 'danger' ? 'delta-negative' : 'delta-positive')
 
 const formatMoney = (amount) => formatCurrencyWithDecimals(amount, currentCurrency.value, 2)
 
-const translateCategory = (category) => {
-  const key = CATEGORY_KEYS[category]
-  return key ? t(`categories.${key}`) : category
-}
+const translateCategory = (category) => translateCategoryName(category, t)
 </script>
 
 <style scoped>

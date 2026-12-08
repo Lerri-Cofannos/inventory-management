@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import { useI18n } from './useI18n'
+import { getInitials as initialsOf, localizeUser, hasTask, toggleTaskStatus, removeTask } from '../pure/auth'
 
 // Base user data (language-independent)
 const baseUserData = {
@@ -49,61 +50,48 @@ const builtInTaskTitles = {
 const createCurrentUser = () => {
   const { currentLocale } = useI18n()
 
-  return computed(() => {
-    const isJapanese = currentLocale.value === 'ja'
-    const locale = isJapanese ? 'ja' : 'en'
-
-    return {
-      ...baseUserData,
-      name: isJapanese ? '田中 太郎' : 'John Doe',
-      jobTitle: isJapanese ? 'オペレーションマネージャー' : 'Operations Manager',
-      department: isJapanese ? 'サプライチェーン運営部' : 'Supply Chain Operations',
-      location: isJapanese ? 'サンフランシスコ' : 'San Francisco',
-      tasks: builtInTasks.value.map(task => ({
-        ...task,
-        title: builtInTaskTitles[task.id][locale]
-      }))
-    }
-  })
+  return computed(() => localizeUser(baseUserData, builtInTasks.value, builtInTaskTitles, currentLocale.value))
 }
 
 const currentUser = createCurrentUser()
 
+const isAuthenticated = ref(true)
+const logoutNoticeVisible = ref(false)
+let logoutNoticeTimer = null
+
+const logout = () => {
+  // In a real app, this would clear tokens, etc.
+  logoutNoticeVisible.value = true
+  clearTimeout(logoutNoticeTimer)
+  logoutNoticeTimer = setTimeout(() => {
+    logoutNoticeVisible.value = false
+  }, 4000)
+}
+
+const getInitials = (name) => {
+  return initialsOf(name)
+}
+
+const isBuiltInTask = (taskId) => {
+  return hasTask(builtInTasks.value, taskId)
+}
+
+const toggleBuiltInTask = (taskId) => {
+  const task = builtInTasks.value.find(item => item.id === taskId)
+  if (task) {
+    task.status = toggleTaskStatus(task.status)
+  }
+}
+
+const deleteBuiltInTask = (taskId) => {
+  builtInTasks.value = removeTask(builtInTasks.value, taskId)
+}
+
 export function useAuth() {
-  const isAuthenticated = ref(true)
-
-  const logout = () => {
-    // In a real app, this would clear tokens, etc.
-    console.log('Logout clicked - would redirect to login')
-    alert('Logout functionality - in a real app, this would clear session and redirect to login')
-  }
-
-  const getInitials = (name) => {
-    return name
-      .split(' ')
-      .map(n => n[0])
-      .join('')
-      .toUpperCase()
-  }
-
-  const isBuiltInTask = (taskId) => {
-    return builtInTasks.value.some(task => task.id === taskId)
-  }
-
-  const toggleBuiltInTask = (taskId) => {
-    const task = builtInTasks.value.find(t => t.id === taskId)
-    if (task) {
-      task.status = task.status === 'pending' ? 'completed' : 'pending'
-    }
-  }
-
-  const deleteBuiltInTask = (taskId) => {
-    builtInTasks.value = builtInTasks.value.filter(task => task.id !== taskId)
-  }
-
   return {
     currentUser,
     isAuthenticated,
+    logoutNoticeVisible,
     logout,
     getInitials,
     isBuiltInTask,
