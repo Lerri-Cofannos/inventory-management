@@ -1,0 +1,28 @@
+{
+  "gridSize": 40,
+  "nodes": {
+    "apiclient": { "cx": 22, "cy": 5, "w": 4, "h": 2, "borderColor": "green" },
+    "components": { "cx": 15, "cy": 3, "w": 6, "h": 2, "borderColor": "green" },
+    "composables": { "cx": 15, "cy": 13, "w": 6, "h": 2, "borderColor": "green" },
+    "fastapi": { "cx": 31, "cy": 5, "w": 5, "h": 2, "borderColor": "purple" },
+    "filters": { "cx": 39, "cy": 5, "w": 5, "h": 3, "borderColor": "purple" },
+    "generator": { "cx": 48, "cy": 5, "w": 4, "h": 2, "borderColor": "teal" },
+    "json": { "cx": 48, "cy": 11, "w": 6, "h": 3, "borderColor": "teal" },
+    "locales": { "cx": 8, "cy": 13, "w": 4, "h": 2, "borderColor": "green" },
+    "mockdata": { "cx": 39, "cy": 11, "w": 5, "h": 2, "borderColor": "purple" },
+    "models": { "cx": 31, "cy": 10, "w": 5, "h": 2, "borderColor": "purple" },
+    "router": { "cx": 8, "cy": 8, "w": 4, "h": 2, "borderColor": "green" },
+    "tests": { "cx": 31, "cy": 15, "w": 5, "h": 2, "borderColor": "gray", "borderStyle": "dashed" },
+    "user": { "cx": 2, "cy": 8, "w": 2, "h": 2 },
+    "views": { "cx": 15, "cy": 8, "w": 6, "h": 3, "borderColor": "green" }
+  },
+  "edges": {
+    "apiclient->fastapi": { "color": "blue", "width": "L" },
+    "tests->fastapi": { "color": "gray", "lineStyle": "dashed" }
+  },
+  "areas": {
+    "Backend": { "borderColor": "purple", "fillColor": "purple" },
+    "Data": { "borderColor": "teal", "fillColor": "teal" },
+    "Frontend": { "borderColor": "green", "fillColor": "green" }
+  }
+}

@@ -1,0 +1,51 @@
+user: "Factory User" { shape: person }
+
+router: "<b>Vue Router</b><br><small>main.js</small>"
+views: "<b>Views</b><br><small>Dashboard, Inventory, Orders,<br>Demand, Spending, Reports</small>"
+components: "<b>Components</b><br><small>FilterBar, detail modals,<br>ProfileMenu, TasksModal</small>"
+composables: "<b>Composables</b><br><small>useFilters, useAuth, useI18n</small>"
+locales: "<b>Locales</b><br><small>en, ja</small>"
+apiclient: "<b>api.js</b><br><small>axios client</small>"
+
+fastapi: "<b>FastAPI app</b><br><small>main.py :8001</small>"
+models: "<b>Pydantic models</b><br><small>response validation</small>"
+filters: "<b>In-memory filtering</b><br><small>warehouse, category,<br>status, month</small>"
+mockdata: "<b>mock_data.py</b><br><small>loads JSON at startup</small>"
+
+json: "<b>server/data/*.json</b><br><small>inventory, orders, demand,<br>backlog, spending, transactions, POs</small>" { shape: cylinder }
+generator: "<b>generate_data.py</b>"
+tests: "<b>pytest</b><br><small>tests/backend, TestClient</small>"
+
+user -> router: "browser :3000"
+router -> views
+views -> components
+views -> composables
+composables -> locales
+views -> apiclient
+components -> apiclient
+apiclient -> fastapi: "REST /api/* + filter params"
+fastapi -> filters
+filters -> mockdata
+fastapi -> models
+mockdata -> json: "read"
+generator -> json: "writes"
+tests -> fastapi { style.stroke-dash: 3 }
+
+Frontend: "Client — Vue 3 + Vite" {
+  router
+  views
+  components
+  composables
+  locales
+  apiclient
+}
+Backend: "Server — Python FastAPI" {
+  fastapi
+  models
+  filters
+  mockdata
+}
+Data: "Data (no database)" {
+  json
+  generator
+}
