@@ -1,0 +1,41 @@
+client/src/components/BacklogDetailModal.vue
+  s_57fb86015512d8::t_db6c815f0e228f 25,28,34-35,38-39,45,50,55-56,60-61,65-68,72,74,81
+  s_57fb86015512d8::t_49f53eee2174b3 7-8
+  s_57fb86015512d8::t_93eee51afcc7b2 94-105
+  s_57fb86015512d8::t_86b38780db2e31 93
+client/src/components/ProductDetailModal.vue
+  s_57fb86015512d8::t_c39bc1277e084a 24-25,28,34-35,39-40,44,49-50,54-55,59-60,64,69,72,80
+  s_57fb86015512d8::t_5d8dd20b04d490 112,114-116,123-153
+  s_57fb86015512d8::t_341d41993c838c 90,92
+  s_57fb86015512d8::t_af3481b1d4a267 7-8
+  s_e038a12dd6d9dd::t_f1f40bd96bf307 154
+client/src/main.js
+  s_57fb86015512d8::t_2acbdace0d7609 22
+  s_57fb86015512d8::t_9debbc7b0bbded 11
+client/src/views/Backlog.vue
+  s_57fb86015512d8::t_98da951ed1e355 4-5,8,13,17,21,25,32,34-35,41-48,55,60,65,70,83,85,90,93,95-102,104-105,110-111,113,126,130-132,137-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5f74c6a1119df08cc5e10b18895e287487912054",
+  "prompts": {},
+  "sessions": {
+    "s_57fb86015512d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cbd3a4fa-d309-4e70-873b-0ac75728da01",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    },
+    "s_e038a12dd6d9dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "829b2964-a64b-4195-8cad-33de04313751",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}

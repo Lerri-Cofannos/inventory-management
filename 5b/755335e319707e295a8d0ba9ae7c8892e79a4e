@@ -1,0 +1,21 @@
+client/public/favicon.svg
+  s_f16b0b355b1870::t_48a48278269b4b 1-7
+client/index.html
+  s_f16b0b355b1870::t_b9e9145b3f8283 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5b755335e319707e295a8d0ba9ae7c8892e79a4e",
+  "prompts": {},
+  "sessions": {
+    "s_f16b0b355b1870": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc5b705a-9346-47c1-ac3a-3cc8e38fadd4",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}

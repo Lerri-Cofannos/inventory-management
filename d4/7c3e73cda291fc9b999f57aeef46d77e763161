@@ -1,0 +1,27 @@
+server/main.py
+  s_57fb86015512d8::t_90fadefc895569 288-294,296-297,299,305,307-309,315-316,318,322-323
+  s_57fb86015512d8::t_91d4a3e52f0586 277
+  s_57fb86015512d8::t_7ebda185789d8b 519-561
+  s_57fb86015512d8::t_7658a882cc1fbb 234-240,243-244,246
+  s_57fb86015512d8::t_cf75ac5d9dc0f1 562
+tests/backend/test_reports.py
+  s_57fb86015512d8::t_596625d2a1b35f 1-56
+tests/backend/test_purchase_orders.py
+  s_57fb86015512d8::t_3b7e8ddfe7ae10 1-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d47c3e73cda291fc9b999f57aeef46d77e763161",
+  "prompts": {},
+  "sessions": {
+    "s_57fb86015512d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cbd3a4fa-d309-4e70-873b-0ac75728da01",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}

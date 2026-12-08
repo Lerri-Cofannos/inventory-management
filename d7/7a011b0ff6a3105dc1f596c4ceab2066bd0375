@@ -1,0 +1,35 @@
+client/src/components/PurchaseOrderModal.vue
+  s_57fb86015512d8::t_426942dfc04200 48
+  s_57fb86015512d8::t_16814b3a9edb4c 1-47,49-583
+client/src/views/Dashboard.vue
+  s_57fb86015512d8::t_ed86d303b71efd 570
+  s_57fb86015512d8::t_1ceea6ce925e4c 97
+  s_57fb86015512d8::t_1c33036bcdbf19 588-589,591
+  s_57fb86015512d8::t_45c1d956d5c5f6 101
+  s_57fb86015512d8::t_05489bfd175420 519-520
+  s_57fb86015512d8::t_f27dea1d1e6db9 662,664
+  s_57fb86015512d8::t_b1cbc9c23bd1c3 307,314
+  s_57fb86015512d8::t_1ca5fd5dff625b 183
+  s_57fb86015512d8::t_df8f06256683b9 552,557
+  s_57fb86015512d8::t_395ed6a5ccde7a 90
+  s_57fb86015512d8::t_d47cd0d097aaf6 692
+  s_57fb86015512d8::t_cf75ac5d9dc0f1 572
+  s_57fb86015512d8::t_aed4d309512646 213,217,224
+  s_57fb86015512d8::t_51df3f02f82941 93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d77a011b0ff6a3105dc1f596c4ceab2066bd0375",
+  "prompts": {},
+  "sessions": {
+    "s_57fb86015512d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cbd3a4fa-d309-4e70-873b-0ac75728da01",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
