@@ -5,7 +5,7 @@
         <div class="modal-container tasks-modal-container" @click.stop>
           <div class="modal-header">
             <h3 class="modal-title">{{ t('tasks.title') }}</h3>
-            <button class="close-button" @click="close">
+            <button class="close-button" :aria-label="t('common.close')" @click="close">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
               </svg>
@@ -54,11 +54,12 @@
                 </div>
 
                 <div class="form-group-btn">
-                  <button @click="handleAddTask" class="task-add-btn" :disabled="!newTask.title.trim() || !newTask.dueDate">
+                  <button @click="handleAddTask" class="task-add-btn" :disabled="!newTask.title.trim() || !newTask.dueDate || saving">
                     {{ t('tasks.addTask') }}
                   </button>
                 </div>
               </div>
+              <p v-if="errorKey" class="task-error" role="alert">{{ t(errorKey) }}</p>
             </div>
 
             <div class="tasks-divider"></div>
@@ -85,7 +86,7 @@
                     />
                     <span class="task-title" @click="$emit('toggle-task', task.id)">{{ task.title }}</span>
                   </div>
-                  <button @click="$emit('delete-task', task.id)" class="task-delete-btn" title="Delete task">
+                  <button @click="$emit('delete-task', task.id)" class="task-delete-btn" :title="t('tasks.deleteTask')" :aria-label="t('tasks.deleteTask')">
                     ×
                   </button>
                 </div>
@@ -119,8 +120,10 @@
 </template>
 
 <script>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from '../composables/useI18n'
+
+const MS_PER_DAY = 1000 * 60 * 60 * 24
 
 export default {
   name: 'TasksModal',
@@ -132,6 +135,14 @@ export default {
     tasks: {
       type: Array,
       default: () => []
+    },
+    errorKey: {
+      type: String,
+      default: null
+    },
+    saving: {
+      type: Boolean,
+      default: false
     }
   },
   emits: ['close', 'add-task', 'delete-task', 'toggle-task'],
@@ -152,57 +163,72 @@ export default {
       emit('close')
     }
 
+    const resetForm = () => {
+      newTask.value = {
+        title: '',
+        priority: 'medium',
+        dueDate: ''
+      }
+    }
+
+    // Form is kept until the parent finishes saving, so a failed add does not lose input
+    watch(() => props.saving, (saving) => {
+      if (!saving && !props.errorKey) resetForm()
+    })
+
     const handleAddTask = () => {
+      if (props.saving) return
       if (newTask.value.title.trim() && newTask.value.dueDate) {
         emit('add-task', {
           title: newTask.value.title.trim(),
           priority: newTask.value.priority,
           dueDate: newTask.value.dueDate
         })
-        newTask.value = {
-          title: '',
-          priority: 'medium',
-          dueDate: ''
-        }
       }
     }
 
-    const formatDueDate = (dateString) => {
-      const date = new Date(dateString)
+    // Date-only strings are parsed as UTC by Date, so force local midnight
+    const parseDueDate = (dateString) => {
+      const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateString)
+      const date = new Date(isDateOnly ? `${dateString}T00:00:00` : dateString)
+      return isNaN(date.getTime()) ? null : date
+    }
+
+    const getDayDiff = (dateString) => {
+      const due = parseDueDate(dateString)
+      if (!due) return null
+
       const today = new Date()
       today.setHours(0, 0, 0, 0)
-      const dueDate = new Date(date)
-      dueDate.setHours(0, 0, 0, 0)
+      due.setHours(0, 0, 0, 0)
 
-      const diffTime = dueDate - today
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+      return Math.round((due - today) / MS_PER_DAY)
+    }
 
-      const isJapanese = currentLocale.value === 'ja'
+    const formatDueDate = (dateString) => {
+      const date = parseDueDate(dateString)
+      const diffDays = getDayDiff(dateString)
+      if (!date || diffDays === null) return ''
 
-      if (diffDays === 0) return isJapanese ? '今日' : 'today'
-      if (diffDays === 1) return isJapanese ? '明日' : 'tomorrow'
-      if (diffDays === -1) return isJapanese ? '昨日' : 'yesterday'
-      if (diffDays < 0) return isJapanese ? `${Math.abs(diffDays)}日前` : `${Math.abs(diffDays)} days ago`
-      if (diffDays < 7) return isJapanese ? `${diffDays}日後` : `in ${diffDays} days`
+      if (diffDays === 0) return t('tasks.dueToday')
+      if (diffDays === 1) return t('tasks.dueTomorrow')
+      if (diffDays === -1) return t('tasks.dueYesterday')
+      if (diffDays < 0) return t('tasks.daysAgo', { count: Math.abs(diffDays) })
+      if (diffDays < 7) return t('tasks.inDays', { count: diffDays })
 
-      const locale = isJapanese ? 'ja-JP' : 'en-US'
+      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
       return date.toLocaleDateString(locale, {
         month: 'short',
         day: 'numeric',
-        year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined
+        year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined
       })
     }
 
     const getStatusClass = (dueDate, status) => {
       if (status === 'completed') return 'completed'
 
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      const due = new Date(dueDate)
-      due.setHours(0, 0, 0, 0)
-
-      const diffTime = due - today
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+      const diffDays = getDayDiff(dueDate)
+      if (diffDays === null) return 'upcoming'
 
       if (diffDays < 0) return 'overdue'
       if (diffDays <= 1) return 'urgent'
@@ -210,14 +236,12 @@ export default {
     }
 
     const getStatusText = (dueDate, status) => {
-      const isJapanese = currentLocale.value === 'ja'
-
-      if (status === 'completed') return isJapanese ? '完了' : 'Completed'
+      if (status === 'completed') return t('tasks.statusCompleted')
 
       const statusClass = getStatusClass(dueDate, status)
-      if (statusClass === 'overdue') return isJapanese ? '期限超過' : 'Overdue'
-      if (statusClass === 'urgent') return isJapanese ? 'もうすぐ期限' : 'Due Soon'
-      return isJapanese ? '予定' : 'Upcoming'
+      if (statusClass === 'overdue') return t('tasks.statusOverdue')
+      if (statusClass === 'urgent') return t('tasks.statusDueSoon')
+      return t('tasks.statusUpcoming')
     }
 
     const translatePriority = (priority) => {
@@ -416,6 +440,12 @@ label {
 .task-add-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.task-error {
+  margin-top: var(--space-3);
+  font-size: 0.875rem;
+  color: var(--danger);
 }
 
 .tasks-divider {

@@ -32,14 +32,15 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
           <span class="nav-label">{{ t('nav.restocking') }}</span>
         </router-link>
-        <router-link to="/reports" :class="{ active: $route.path === '/reports' }" :title="collapsed ? 'Reports' : null">
+        <router-link to="/reports" :class="{ active: $route.path === '/reports' }" :title="collapsed ? t('nav.reports') : null">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-4-4z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>
-          <span class="nav-label">Reports</span>
+          <span class="nav-label">{{ t('nav.reports') }}</span>
         </router-link>
       </nav>
       <div class="sidebar-bottom">
         <LanguageSwitcher />
         <ProfileMenu
+          :pending-task-count="pendingTaskCount"
           @show-profile-details="showProfileDetails = true"
           @show-tasks="showTasks = true"
         />
@@ -47,8 +48,8 @@
           v-if="!narrow"
           class="collapse-toggle"
           type="button"
-          :title="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-          :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+          :title="collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')"
+          :aria-label="collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')"
           @click="toggleCollapsed"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="{ flipped: collapsed }">
@@ -74,6 +75,8 @@
     <TasksModal
       :is-open="showTasks"
       :tasks="tasks"
+      :error-key="taskError"
+      :saving="isSavingTask"
       @close="showTasks = false"
       @add-task="addTask"
       @delete-task="deleteTask"
@@ -103,11 +106,13 @@ export default {
     LanguageSwitcher
   },
   setup() {
-    const { currentUser } = useAuth()
+    const { currentUser, isBuiltInTask, toggleBuiltInTask, deleteBuiltInTask } = useAuth()
     const { t } = useI18n()
     const showProfileDetails = ref(false)
     const showTasks = ref(false)
     const apiTasks = ref([])
+    const taskError = ref(null)
+    const isSavingTask = ref(false)
 
     const STORAGE_KEY = 'sidebarCollapsed'
     const manualCollapsed = ref(localStorage.getItem(STORAGE_KEY) === 'true')
@@ -125,7 +130,11 @@ export default {
 
     // Merge mock tasks from currentUser with API tasks
     const tasks = computed(() => {
-      return [...currentUser.value.tasks, ...apiTasks.value]
+      return [...apiTasks.value, ...currentUser.value.tasks]
+    })
+
+    const pendingTaskCount = computed(() => {
+      return tasks.value.filter(task => task.status === 'pending').length
     })
 
     const loadTasks = async () => {
@@ -137,44 +146,45 @@ export default {
     }
 
     const addTask = async (taskData) => {
+      taskError.value = null
+      isSavingTask.value = true
       try {
         const newTask = await api.createTask(taskData)
         // Add new task to the beginning of the array
         apiTasks.value.unshift(newTask)
       } catch (err) {
+        taskError.value = 'tasks.errors.addFailed'
         console.error('Failed to add task:', err)
+      } finally {
+        isSavingTask.value = false
       }
     }
 
     const deleteTask = async (taskId) => {
+      taskError.value = null
       try {
         // Check if it's a mock task (from currentUser)
-        const isMockTask = currentUser.value.tasks.some(t => t.id === taskId)
-
-        if (isMockTask) {
+        if (isBuiltInTask(taskId)) {
           // Remove from mock tasks
-          const index = currentUser.value.tasks.findIndex(t => t.id === taskId)
-          if (index !== -1) {
-            currentUser.value.tasks.splice(index, 1)
-          }
+          deleteBuiltInTask(taskId)
         } else {
           // Remove from API tasks
           await api.deleteTask(taskId)
           apiTasks.value = apiTasks.value.filter(t => t.id !== taskId)
         }
       } catch (err) {
+        taskError.value = 'tasks.errors.deleteFailed'
         console.error('Failed to delete task:', err)
       }
     }
 
     const toggleTask = async (taskId) => {
+      taskError.value = null
       try {
         // Check if it's a mock task (from currentUser)
-        const mockTask = currentUser.value.tasks.find(t => t.id === taskId)
-
-        if (mockTask) {
+        if (isBuiltInTask(taskId)) {
           // Toggle mock task status
-          mockTask.status = mockTask.status === 'pending' ? 'completed' : 'pending'
+          toggleBuiltInTask(taskId)
         } else {
           // Toggle API task
           const updatedTask = await api.toggleTask(taskId)
@@ -184,6 +194,7 @@ export default {
           }
         }
       } catch (err) {
+        taskError.value = 'tasks.errors.toggleFailed'
         console.error('Failed to toggle task:', err)
       }
     }
@@ -200,6 +211,9 @@ export default {
       showProfileDetails,
       showTasks,
       tasks,
+      pendingTaskCount,
+      taskError,
+      isSavingTask,
       addTask,
       deleteTask,
       toggleTask,
