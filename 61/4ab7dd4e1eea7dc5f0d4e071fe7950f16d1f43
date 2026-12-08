@@ -1,0 +1,53 @@
+client/src/views/Demand.vue
+  s_57fb86015512d8::t_7ed1528fdd5504 41
+  s_57fb86015512d8::t_1405e013355b59 60
+  s_57fb86015512d8::t_abeb76d758a6db 22-23
+  s_57fb86015512d8::t_ff38b14c761ce7 210-211
+  s_57fb86015512d8::t_76f32a252cff3d 356-360
+  s_57fb86015512d8::t_7df200da4d547c 117,125,131,133,135,139-140,146-147,149,160-163,167-168
+  s_57fb86015512d8::t_8823b054ed32cb 90
+  s_57fb86015512d8::t_fd26009df33c14 105-106
+  s_e038a12dd6d9dd::t_36202a567e38d1 107,361
+client/src/views/Restocking.vue
+  s_57fb86015512d8::t_b72e30d1d6cb7b 4-5,10-11
+  s_57fb86015512d8::t_f984139bcb263c 109-122,124,127,133-134,147
+  s_57fb86015512d8::t_cf887c97927d0b 168
+  s_57fb86015512d8::t_ce401a3c91ae79 23-24,29-31,37-38,41-42,45-46,52,54,57,59,65-71,77-78,80-81
+  s_57fb86015512d8::t_57ad6e92cec02b 94-97
+client/src/views/Orders.vue
+  s_57fb86015512d8::t_cf75ac5d9dc0f1 195-197
+  s_57fb86015512d8::t_f4abfb79f55035 229,231
+  s_57fb86015512d8::t_50fc74e1efcc8c 161
+  s_57fb86015512d8::t_36870fb1d0321a 186-189
+  s_57fb86015512d8::t_5d136b0dee08f3 83,86,91-97,105,108
+  s_57fb86015512d8::t_b0744bd7651461 347-351
+  s_57fb86015512d8::t_e0ab0e27f0a7f1 57,59,66,71-74
+  s_57fb86015512d8::t_81e75059ff620a 150
+  s_57fb86015512d8::t_7373b064cf0653 119,123,130-131
+  s_57fb86015512d8::t_da3f4e6278dcac 211
+  s_57fb86015512d8::t_2e401c13b7d14f 190-191,352
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "614ab7dd4e1eea7dc5f0d4e071fe7950f16d1f43",
+  "prompts": {},
+  "sessions": {
+    "s_57fb86015512d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cbd3a4fa-d309-4e70-873b-0ac75728da01",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    },
+    "s_e038a12dd6d9dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "829b2964-a64b-4195-8cad-33de04313751",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
