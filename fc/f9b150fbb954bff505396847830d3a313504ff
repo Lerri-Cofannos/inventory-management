@@ -1,0 +1,104 @@
+client/src/components/FilterBar.vue
+  s_a90b6df48ca382::t_4ead6e5a81eeef 132,134,139,141,143,169-170
+client/src/views/Spending.vue
+  s_a90b6df48ca382::t_f2981c364fd182 14-18,20,22-24,29-33,37-38,106,138,140,153-157,500-510,513,515,518-521,524-527,530-531,540-541,546,554,561,684,701-703,708,819
+  s_a90b6df48ca382::t_b02ad3cf9f1963 709,713-723,872-873
+  s_a90b6df48ca382::t_c960db0dd91f18 514
+  s_b75be0fd4ccf87::t_cee46837a6b89b 724,869-871,874
+client/src/locales/en.js
+  s_a90b6df48ca382::t_27ef09ea00ba71 297,485
+  s_a90b6df48ca382::t_b51e14a55ae465 130
+client/src/views/Categories.vue
+  s_0e9096c6354251::t_8b02f41ffb1599 342
+  s_a90b6df48ca382::t_b0a86ccb57d5be 245
+  s_a90b6df48ca382::t_b51e14a55ae465 4-7,14-17,19-21,23-25,29-30,40,43,46,48-49,53,169,175,194-195,234-244,246-249,254,277-278,280-281,283-285,291,294-295,297-298,300,308-311,317,319,330-332,348,354,362,365,369-373
+client/src/views/Restocking.vue
+  s_a90b6df48ca382::t_1ce46548bc70ac 54,68,78
+client/src/views/Backlog.vue
+  s_a90b6df48ca382::t_1ce46548bc70ac 40,42,54,56,61
+client/src/views/Demand.vue
+  s_a90b6df48ca382::t_1ce46548bc70ac 20-21,29,31-32,37,53-56,83,86,150-151,186
+  s_a90b6df48ca382::t_4fd57cf28de622 201,206-225
+.claude/skills/frontend-design/SKILL.md
+  s_a90b6df48ca382::t_0b09890e3e6087 3
+  s_a90b6df48ca382::t_4c7b8d719b0e83 95-99
+  s_a90b6df48ca382::t_ad7c4c3300bb1c 134-135
+  s_a90b6df48ca382::t_21ed2b3f69c106 90-94,100-131
+.claude/skills/frontend-design/scripts/visual-scan.mjs
+  s_0e9096c6354251::t_8dae284d190db9 1-158
+client/src/views/Dashboard.vue
+  s_a90b6df48ca382::t_1711684692612e 219
+  s_a90b6df48ca382::t_6ba9f589d82225 699,726,730,1004-1011
+  s_a90b6df48ca382::t_14f667bb7bbf29 940-941
+  s_a90b6df48ca382::t_91410c82880c48 169
+  s_a90b6df48ca382::t_f27ef5dcaf55c4 973-974
+  s_a90b6df48ca382::t_18280bf1b65c54 986-987,991
+  s_a90b6df48ca382::t_c4d0be1f1694f4 483
+  s_a90b6df48ca382::t_18d54f16b02c97 305
+  s_a90b6df48ca382::t_2b79b43dfddbce 686,688-698,707
+  s_a90b6df48ca382::t_c58e1e67b82eec 864
+  s_a90b6df48ca382::t_05a352682667ab 180
+  s_a90b6df48ca382::t_54dc98fa309e2a 220
+  s_a90b6df48ca382::t_c4f71753c0f4fd 227
+  s_a90b6df48ca382::t_2c72df5f003d03 681,685,687
+  s_a90b6df48ca382::t_a1785f25d5adc2 702-706,719,795
+  s_a90b6df48ca382::t_dc002945499deb 779-780,788-791
+  s_a90b6df48ca382::t_a1a673caff8623 295
+  s_a90b6df48ca382::t_7f2f3741453b58 222
+  s_a90b6df48ca382::t_bb2b9ec8a868d8 607
+  s_a90b6df48ca382::t_e91ced2a13d303 304
+  s_a90b6df48ca382::t_3aa9f8e1d490be 174
+  s_a90b6df48ca382::t_78977f22b52075 221
+  s_a90b6df48ca382::t_7f7f11cd4e644f 720-725,729
+  s_a90b6df48ca382::t_d5585cf9269a74 906
+  s_a90b6df48ca382::t_35edfaea7cabdb 700,717,727-728,731-736
+client/src/views/Reports.vue
+  s_a90b6df48ca382::t_4abfb52dabcec1 175-178
+  s_a90b6df48ca382::t_c7f3adacd7181d 23-26,31-35,52-69,89-92,97-100,106,150,161,166-167,265,278-291,356-359,434-454,464,477,479,484,488-490,492,494,499-500,503-506,509-510
+  s_a90b6df48ca382::t_2006d0c3e6e31a 179
+client/src/App.vue
+  s_a90b6df48ca382::t_4ead6e5a81eeef 475,478,525-530,534-536,538,544-548,552-553,556-569,656
+  s_a90b6df48ca382::t_c960db0dd91f18 520-524,537
+client/src/views/Orders.vue
+  s_a90b6df48ca382::t_44970a122c9185 37,40,47,54,75,107,109,117-119,166,188-189,285
+client/src/components/ui/Pagination.vue
+  s_a90b6df48ca382::t_4ead6e5a81eeef 93-95
+client/src/views/Inventory.vue
+  s_a90b6df48ca382::t_c50a13f7dd2712 58,85,118,148,263
+  s_a90b6df48ca382::t_1ce46548bc70ac 45,56,59
+client/src/locales/ja.js
+  s_a90b6df48ca382::t_27ef09ea00ba71 297,485
+  s_a90b6df48ca382::t_b51e14a55ae465 130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fcf9b150fbb954bff505396847830d3a313504ff",
+  "prompts": {},
+  "sessions": {
+    "s_0e9096c6354251": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "12db8bae-55ac-4962-bb27-6c8775e85570",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    },
+    "s_a90b6df48ca382": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eaf314ad-f779-4974-b1a3-c4063f58ff3d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    },
+    "s_b75be0fd4ccf87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e4234a18-be37-4a8a-8a4c-bfa96353330b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
