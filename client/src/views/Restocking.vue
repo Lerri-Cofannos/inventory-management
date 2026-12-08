@@ -51,7 +51,7 @@
     </div>
 
     <CollapsibleCard id="restocking.recommended" :title="t('restockingPage.recommendedItems', { count: recommendation.items.length })">
-      <template #summary>{{ t('restockingPage.itemsSummary', { count: recommendation.items.length, cost: formatMoney(recommendation.total_cost) }) }}</template>
+      <template #summary>{{ t(recommendation.items.length === 1 ? 'restockingPage.itemsSummaryOne' : 'restockingPage.itemsSummary', { count: recommendation.items.length, cost: formatMoney(recommendation.total_cost) }) }}</template>
       <template #actions>
         <button class="place-order-btn" :disabled="!canSubmit" @click="placeOrder">
           {{ submitting ? t('restockingPage.placingOrder') : t('restockingPage.placeOrder') }}
@@ -65,7 +65,7 @@
         <table>
           <thead>
             <tr>
-              <th><Tooltip :text="t('restockingPage.tips.sku')"><span class="has-tip">{{ t('restockingPage.table.sku') }}</span></Tooltip></th>
+              <th class="nowrap"><Tooltip :text="t('restockingPage.tips.sku')"><span class="has-tip">{{ t('restockingPage.table.sku') }}</span></Tooltip></th>
               <th>{{ t('restockingPage.table.name') }}</th>
               <th class="num">{{ t('restockingPage.table.quantity') }}</th>
               <th class="num">{{ t('restockingPage.table.lineTotal') }}</th>
@@ -75,7 +75,7 @@
           <tbody>
             <template v-for="item in rowsPage.items.value" :key="item.item_sku">
               <tr>
-                <td><strong>{{ item.item_sku }}</strong></td>
+                <td class="nowrap"><strong>{{ item.item_sku }}</strong></td>
                 <td><TruncatedText :text="translateProductName(item.item_name)" max-width="320px" /></td>
                 <td class="num">{{ item.quantity.toLocaleString() }}</td>
                 <td class="num"><strong>{{ formatMoney(item.total_cost) }}</strong></td>
@@ -269,10 +269,6 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
   padding: var(--space-4);
   border-radius: var(--radius);
   margin: 0 0 var(--space-6);
-}
-
-.num {
-  text-align: right;
 }
 
 .toggle-cell {

@@ -17,8 +17,8 @@
               <tr>
                 <th><Tooltip :text="t('demand.tips.sku')"><span class="has-tip" tabindex="0">{{ t('demand.table.sku') }}</span></Tooltip></th>
                 <th>{{ t('demand.table.itemName') }}</th>
-                <th><Tooltip :text="t('demand.tips.forecastedDemand')"><span class="has-tip" tabindex="0">{{ t('demand.table.forecastedDemand') }}</span></Tooltip></th>
-                <th><Tooltip :text="t('demand.tips.change')"><span class="has-tip" tabindex="0">{{ t('demand.table.change') }}</span></Tooltip></th>
+                <th class="num"><Tooltip :text="t('demand.tips.forecastedDemand')"><span class="has-tip" tabindex="0">{{ t('demand.table.forecastedDemand') }}</span></Tooltip></th>
+                <th class="num col-change"><Tooltip :text="t('demand.tips.change')"><span class="has-tip" tabindex="0">{{ t('demand.table.change') }}</span></Tooltip></th>
                 <th>{{ t('demand.table.trend') }}</th>
                 <th class="col-toggle"><span class="visually-hidden">{{ t('common.showDetails') }}</span></th>
               </tr>
@@ -26,15 +26,15 @@
             <tbody>
               <template v-for="forecast in forecastRows" :key="forecast.id">
                 <tr>
-                  <td><strong>{{ forecast.item_sku }}</strong></td>
+                  <td class="nowrap"><strong>{{ forecast.item_sku }}</strong></td>
                   <td><TruncatedText :text="translateProductName(forecast.item_name)" max-width="280px" /></td>
-                  <td><strong>{{ forecast.forecasted_demand }}</strong></td>
-                  <td>
+                  <td class="num"><strong>{{ forecast.forecasted_demand }}</strong></td>
+                  <td class="num col-change">
                     <span :style="{ color: getChangeColor(forecast) }">
                       {{ getChangePercent(forecast) }}%
                     </span>
                   </td>
-                  <td>
+                  <td class="nowrap">
                     <span :class="['badge', forecast.trend]">
                       {{ t(`trends.${forecast.trend}`) }}
                     </span>
@@ -49,6 +49,10 @@
                       <div>
                         <dt>{{ t('demand.table.currentDemand') }}</dt>
                         <dd>{{ forecast.current_demand }}</dd>
+                      </div>
+                      <div class="detail-change">
+                        <dt>{{ t('demand.table.change') }}</dt>
+                        <dd :style="{ color: getChangeColor(forecast) }">{{ getChangePercent(forecast) }}%</dd>
                       </div>
                       <div>
                         <dt>{{ t('demand.table.period') }}</dt>
@@ -76,10 +80,10 @@
           :default-open="false"
           :class="['trend-card', group.cardClass]"
         >
-          <template #summary>{{ t('demand.itemsCount', { count: group.items.length }) }}</template>
+          <template #summary>{{ itemsLabel(group.items.length) }}</template>
           <div class="trend-header">
             <div class="trend-icon">{{ group.icon }}</div>
-            <div class="trend-count">{{ t('demand.itemsCount', { count: group.items.length }) }}</div>
+            <div class="trend-count">{{ itemsLabel(group.items.length) }}</div>
           </div>
           <div class="trend-items">
             <div v-for="item in group.items.slice(0, 5)" :key="item.id" class="trend-item">
@@ -143,6 +147,8 @@ export default {
     const forecastRows = computed(() => (categoryActive.value ? localPage.pagedItems.value : serverPage.items.value))
     const demandPager = computed(() => (categoryActive.value ? localPage.pager : serverPage.pager))
 
+    const itemsLabel = (count) => t(count === 1 ? 'demand.itemsCountOne' : 'demand.itemsCount', { count })
+
     const loadForecasts = async () => {
       try {
         loading.value = true
@@ -177,6 +183,7 @@ export default {
       demandPager,
       getForecastsByTrend,
       trendGroups,
+      itemsLabel,
       isExpanded,
       toggleRow,
       getChangePercent,
@@ -191,9 +198,29 @@ export default {
 <style scoped>
 .demand-trend-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-6);
   margin-bottom: var(--space-8);
+}
+
+@media (max-width: 1279px) {
+  .demand-trend-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.detail-change {
+  display: none;
+}
+
+@media (max-width: 1279px) {
+  .col-change {
+    display: none;
+  }
+
+  .detail-change {
+    display: block;
+  }
 }
 
 .trend-card {

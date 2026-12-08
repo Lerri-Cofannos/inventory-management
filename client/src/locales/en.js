@@ -127,6 +127,7 @@ export default {
       stable: 'Stable',
       decreasing: 'Decreasing'
     },
+    insightsTitle: 'Category Insights',
     chartTitle: 'Stock Value vs Revenue by Category',
     noData: 'No category data available'
   },
@@ -293,6 +294,7 @@ export default {
     stableDemand: 'Stable Demand',
     decreasingDemand: 'Decreasing Demand',
     itemsCount: '{count} items',
+    itemsCountOne: '{count} item',
     more: 'more...',
     demandForecasts: 'Demand Forecasts',
     noMatches: 'No forecasts match the selected category',
@@ -480,6 +482,7 @@ export default {
     recommendedItems: 'Recommended Items ({count})',
     budgetSummary: 'Budget {amount}',
     itemsSummary: '{count} items, {cost}',
+    itemsSummaryOne: '{count} item, {cost}',
     tips: {
       sku: 'Stock keeping unit: the unique code identifying this item',
       leadTime: 'Days between placing the order and receiving the goods'

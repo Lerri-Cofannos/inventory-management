@@ -34,24 +34,24 @@
           <table class="orders-table">
             <thead>
               <tr>
-                <th class="col-order-number">{{ t('orders.table.orderNumber') }}</th>
+                <th class="col-order-number nowrap">{{ t('orders.table.orderNumber') }}</th>
                 <th class="col-customer">{{ t('orders.table.customer') }}</th>
                 <th class="col-status">{{ t('orders.table.status') }}</th>
-                <th class="col-value">{{ t('orders.table.totalValue') }}</th>
+                <th class="col-value num">{{ t('orders.table.totalValue') }}</th>
                 <th class="col-toggle"><span class="visually-hidden">{{ t('common.details') }}</span></th>
               </tr>
             </thead>
             <tbody>
               <template v-for="order in orderRows" :key="order.id">
                 <tr>
-                  <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
+                  <td class="col-order-number nowrap"><strong>{{ order.order_number }}</strong></td>
                   <td class="col-customer"><TruncatedText :text="translateCustomerName(order.customer)" max-width="100%" /></td>
                   <td class="col-status">
                     <span :class="['badge', getOrderStatusClass(order.status)]">
                       {{ getStatusLabel(order.status) }}
                     </span>
                   </td>
-                  <td class="col-value"><strong>{{ formatMoney(order.total_value) }}</strong></td>
+                  <td class="col-value num"><strong>{{ formatMoney(order.total_value) }}</strong></td>
                   <td class="col-toggle">
                     <ExpandToggle :expanded="isExpanded(order.id)" @toggle="toggleRow(order.id)" />
                   </td>
@@ -72,7 +72,7 @@
                         <dd>
                           <div v-for="item in order.items" :key="item.sku" class="item-entry">
                             <span class="item-name">{{ translateProductName(item.name) }}</span>
-                            <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ formatMoney(item.unit_price) }}</span>
+                            <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ formatPrice(item.unit_price) }}</span>
                           </div>
                         </dd>
                       </div>
@@ -104,9 +104,9 @@
           <table class="restock-table">
             <thead>
               <tr>
-                <th>{{ t('orders.submitted.orderNumber') }}</th>
+                <th class="nowrap">{{ t('orders.submitted.orderNumber') }}</th>
                 <th>{{ t('orders.submitted.submitted') }}</th>
-                <th>{{ t('orders.submitted.totalCost') }}</th>
+                <th class="num">{{ t('orders.submitted.totalCost') }}</th>
                 <th>{{ t('orders.submitted.status') }}</th>
                 <th class="col-toggle"><span class="visually-hidden">{{ t('common.details') }}</span></th>
               </tr>
@@ -114,9 +114,9 @@
             <tbody>
               <template v-for="order in restockRows" :key="order.id">
                 <tr>
-                  <td><strong>{{ order.order_number }}</strong></td>
-                  <td>{{ formatDate(order.submitted_date) }}</td>
-                  <td><strong>{{ formatMoney(order.total_cost) }}</strong></td>
+                  <td class="nowrap"><strong>{{ order.order_number }}</strong></td>
+                  <td class="nowrap">{{ formatDate(order.submitted_date) }}</td>
+                  <td class="num"><strong>{{ formatMoney(order.total_cost) }}</strong></td>
                   <td><span class="badge info">{{ t('orders.submitted.badge') }}</span></td>
                   <td class="col-toggle">
                     <ExpandToggle :expanded="isRestockExpanded(order.id)" @toggle="toggleRestockRow(order.id)" />
@@ -163,7 +163,7 @@ import Tooltip from '../components/ui/Tooltip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
 import Pagination from '../components/ui/Pagination.vue'
 import { usePagination } from '../composables/usePagination'
-import { formatCurrencyWithDecimals } from '../pure/currency'
+import { formatCurrency, formatCurrencyWithDecimals } from '../pure/currency'
 import { sortByOrderDate, sumTotalCost } from '../pure/orders'
 import { orderStatusClass, orderStatusLabel } from '../pure/labels'
 import { formatLocaleDate } from '../pure/dates'
@@ -185,7 +185,8 @@ export default {
   setup() {
     const { t, currentCurrency, translateProductName, translateCustomerName } = useI18n()
 
-    const formatMoney = (amount) => formatCurrencyWithDecimals(amount, currentCurrency.value, 2)
+    const formatMoney = (amount) => formatCurrency(amount, currentCurrency.value)
+    const formatPrice = (amount) => formatCurrencyWithDecimals(amount, currentCurrency.value, 2)
 
     const loading = ref(true)
     const error = ref(null)
@@ -281,6 +282,7 @@ export default {
       getStatusLabel,
       formatDate,
       formatMoney,
+      formatPrice,
       translateProductName,
       translateCustomerName
     }

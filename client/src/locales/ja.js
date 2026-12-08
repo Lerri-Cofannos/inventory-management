@@ -127,6 +127,7 @@ export default {
       stable: '安定',
       decreasing: '減少'
     },
+    insightsTitle: 'カテゴリ別インサイト',
     chartTitle: 'カテゴリ別 在庫金額と収益の比較',
     noData: 'カテゴリデータがありません'
   },
@@ -293,6 +294,7 @@ export default {
     stableDemand: '需要安定',
     decreasingDemand: '需要減少',
     itemsCount: '{count}件',
+    itemsCountOne: '{count}件',
     more: 'さらに...',
     demandForecasts: '需要予測',
     noMatches: '選択したカテゴリに一致する予測はありません',
@@ -480,6 +482,7 @@ export default {
     recommendedItems: '推奨品目 ({count})',
     budgetSummary: '予算 {amount}',
     itemsSummary: '{count}品目、{cost}',
+    itemsSummaryOne: '{count}品目、{cost}',
     tips: {
       sku: '在庫管理単位: この品目を識別する一意のコード',
       leadTime: '発注から納品までにかかる日数'

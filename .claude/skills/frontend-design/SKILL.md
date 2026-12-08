@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Design system for this project's Vue 3 client - layout shell (left sidebar), design tokens, cards/tables/stats conventions, and progressive disclosure (tooltips, collapsible cards, expandable table rows) to keep pages light. Use when creating or restyling any page, component or modal, when asked to modernize, declutter, lighten, simplify the UX, add tooltips or collapsible/toggled sections, or switch to sidebar navigation.
+description: Design system for this project's Vue 3 client - layout shell (left sidebar), design tokens, cards/tables/stats conventions, and progressive disclosure (tooltips, collapsible cards, expandable table rows) to keep pages light. Use when creating or restyling any page, component or modal, when asked to modernize, declutter, lighten, simplify the UX, add tooltips or collapsible/toggled sections, switch to sidebar navigation, or fix visual defects (misalignment, wrapping, overflow, inconsistent cards, chart legends).
 ---
 
 # Frontend Design System
@@ -87,7 +87,49 @@ Tooltips only (jargon labels, icon buttons, truncated text). No collapsing insid
 - Keep `.kpi-card`, `.inventory tbody tr`, `.orders-table tbody tr`, `.col-status .badge`, `.filter-group select`, and the SKU in `td:first-child`.
 - Collapsed-by-default content must not contain anything the e2e test asserts as visible.
 
-## 5. Verify
+## 5. Visual rigor
+Every rule below was broken somewhere in the app. Check them on every page you touch, at 1440, 1024 and 800px, in `en` AND `ja` (Japanese labels and yen amounts have very different lengths).
+
+### 5.1 Alignment across sibling cards
+- Cards in the same row share one internal structure: the same elements, in the same order, at the same vertical position. A wrapped label, a missing sub-line or an InfoTip in only one card must not shift its value or bar.
+- Stat/KPI rows use CSS subgrid: the grid defines the rows, each card spans them (`display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: ...`). Labels may wrap; every label, value and bar in the row then shares the tallest one's height, so they stay aligned at any width and locale.
+- Never truncate a short fixed label (KPI/stat titles) to force alignment: "INVENTORY TUR..." is a defect, not a fix. Ellipsis + Tooltip is for data-driven text (names, descriptions) only.
+- Do not shrink the main value to make it fit: KPI values stay at the scale of the design (2rem), with `clamp()` only as a floor for narrow cards. Change the column count before shrinking type.
+- The InfoTip must not make the label row taller than plain text (`line-height` set on the row, icon centered inside it).
+- Outside a subgrid, bottom elements (progress bars, footers, actions) are pinned with `margin-top: auto` in a flex column so they line up even if content above differs.
+- One variant per row: either every card in a row has an accent border, a sub-line or a trend arrow, or none does. Sub-lines go to an InfoTip (4.2).
+
+### 5.2 Grids without orphans
+- With `auto-fit`, the number of columns depends on the width. A row of N cards must never end with a lone card. For a fixed count, set columns explicitly per breakpoint so they divide N (5 KPIs: 5 columns wide, then 3+2 is acceptable, never 4+1).
+- Grid children get `min-width: 0` so long content shrinks instead of widening the track.
+
+### 5.3 Nothing wraps that should not, nothing overflows
+- Never wrap: identifiers (order IDs, SKUs, TXN IDs), dates, amounts, percentages, badges, buttons, legend items, pagination controls. Use `white-space: nowrap`. If the column cannot fit, drop or move columns (4.4), do not let the ID break onto 3 lines.
+- Text that can be long (names, descriptions) truncates with `TruncatedText`, never by clipping.
+- No horizontal page scroll at any width down to 800px: the top bar (`FilterBar`) wraps or shrinks its selects. Only `.table-container` may scroll horizontally.
+- Large values must fit their card at every width and locale: `font-size: clamp(...)`, `min-width: 0`, ellipsis + Tooltip as a last resort. Never let a value touch or cross the card padding.
+- A container with `overflow: hidden` must never hide meaningful content (clipped stats, clipped table columns).
+- Half-width cards hold content that fits half a width. A table with more than 4 columns or with pagination goes full width.
+
+### 5.4 Numbers
+- One formatter per kind: `formatCurrency` for money. Aggregates (revenue, totals, KPIs) have no cents. Cents only for unit prices.
+- Numeric columns are right-aligned (header included) with `font-variant-numeric: tabular-nums`. Identifier columns stay left-aligned.
+- Counts use proper plurals through i18n (`1 item` / `3 items`), never a hardcoded plural suffix.
+
+### 5.5 Charts
+- Every series has a distinct color, and the legend swatch is the exact token the series uses. Never two series with the same color.
+- Labels drawn inside a bar move outside it (or are hidden, with the value in the `FloatingTip`) when the bar is narrower than the label.
+- Axis labels share one baseline. Do not rotate them if they fit horizontally; shorten them (`Jan`, not `Jan 2025`, when the year is shown elsewhere) before rotating.
+- Charts that compare sizes have a y-axis or value labels.
+
+### 5.6 Page conformance
+Every page uses the same shell: `.page-header` with `h2` + `InfoTip` (no visible subtitle), `.stats-grid`/`.stat-card` for stat rows, `CollapsibleCard` for cards, shared `.badge`, `Pagination`. A page that styles its own variant of these is a defect.
+
+### 5.7 Automated scan
+`node .claude/skills/frontend-design/scripts/visual-scan.mjs <outDir> [label]` from the repo root (servers running, Playwright installed in `tests/e2e`). It visits every route at 1440/1024/800 in en and ja with all collapsible sections open, saves full-page screenshots and reports misaligned sibling elements, horizontal page scroll, clipped/overflowing text and overlapping elements. Exit code 1 if any issue. Elements with inline `height`/`width` (data-driven chart bars) are ignored; mark any other intentional exception with `data-scan-ignore`. The scan does not replace looking at the screenshots: colors, legends, formatting and wrapping are visual-only checks. Full-page screenshots show the fixed sidebar/top bar mid-page: that is an artefact, not a defect.
+
+## 6. Verify
 1. `npm run build` in `client/` passes. When several agents work in parallel, each builds to its own folder: `npx vite build --outDir <tmp>/build-<name> --emptyOutDir`.
 2. With servers running (`/start`), use Playwright MCP on `http://localhost:3000`: visit every route at 1440px and 800px; hover a tooltip, toggle a card, reload and check it stayed toggled, expand a row; check there are no console errors.
-3. Run `/test` (backend + e2e).
+3. Run the visual scan (5.7): no issues, then review the screenshots against section 5.
+4. Run `/test` (backend + e2e).

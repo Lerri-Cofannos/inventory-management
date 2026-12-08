@@ -42,7 +42,7 @@
               <tr>
                 <th><Tooltip :text="t('inventory.tips.sku')"><span class="has-tip">{{ t('inventory.table.sku') }}</span></Tooltip></th>
                 <th>{{ t('inventory.table.itemName') }}</th>
-                <th>{{ t('inventory.table.quantityOnHand') }}</th>
+                <th class="num">{{ t('inventory.table.quantityOnHand') }}</th>
                 <th>{{ t('inventory.table.status') }}</th>
                 <th><span class="visually-hidden">{{ t('common.details') }}</span></th>
               </tr>
@@ -53,10 +53,10 @@
                   class="clickable-row"
                   @click="showItemDetail(item)"
                 >
-                  <td><strong>{{ item.sku }}</strong></td>
+                  <td class="nowrap"><strong>{{ item.sku }}</strong></td>
                   <td><TruncatedText :text="translateProductName(item.name)" max-width="320px" /></td>
-                  <td><strong>{{ item.quantity_on_hand }}</strong></td>
-                  <td>
+                  <td class="num"><strong>{{ item.quantity_on_hand }}</strong></td>
+                  <td class="nowrap">
                     <span :class="['badge', getStockStatusClass(item)]">
                       {{ getStockStatus(item) }}
                     </span>
@@ -82,7 +82,7 @@
                       </div>
                       <div>
                         <dt>{{ t('inventory.table.totalValue') }}</dt>
-                        <dd><strong>{{ formatMoney(item.quantity_on_hand * item.unit_cost) }}</strong></dd>
+                        <dd><strong>{{ formatTotal(item.quantity_on_hand * item.unit_cost) }}</strong></dd>
                       </div>
                       <div>
                         <dt>{{ t('inventory.table.location') }}</dt>
@@ -115,7 +115,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrencyWithDecimals } from '../pure/currency'
+import { formatCurrency, formatCurrencyWithDecimals } from '../pure/currency'
 import { STATUS_CLASS, categoryPillStyle as buildPillStyle, countLowStock, getStockStatusKey, searchInventory, sortByStatus } from '../pure/inventory'
 import { translateCategoryName } from '../pure/labels'
 import InventoryDetailModal from '../components/InventoryDetailModal.vue'
@@ -145,6 +145,7 @@ export default {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
 
     const formatMoney = (amount) => formatCurrencyWithDecimals(amount, currentCurrency.value, 2)
+    const formatTotal = (amount) => formatCurrency(amount, currentCurrency.value)
 
     const loading = ref(true)
     const error = ref(null)
@@ -259,6 +260,7 @@ export default {
       selectedItem,
       showItemDetail,
       formatMoney,
+      formatTotal,
       translateProductName,
       translateWarehouse,
       lowStockCount,

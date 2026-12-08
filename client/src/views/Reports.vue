@@ -20,19 +20,19 @@
               <thead>
                 <tr>
                   <th>{{ t('reports.quarterly.quarter') }}</th>
-                  <th>{{ t('reports.quarterly.totalOrders') }}</th>
-                  <th>{{ t('reports.quarterly.totalRevenue') }}</th>
-                  <th><Tooltip :text="t('reports.tips.avgOrderValue')"><span class="has-tip" tabindex="0">{{ t('reports.quarterly.avgOrderValue') }}</span></Tooltip></th>
-                  <th><Tooltip :text="t('reports.tips.fulfillmentRate')"><span class="has-tip" tabindex="0">{{ t('reports.quarterly.fulfillmentRate') }}</span></Tooltip></th>
+                  <th class="num">{{ t('reports.quarterly.totalOrders') }}</th>
+                  <th class="num">{{ t('reports.quarterly.totalRevenue') }}</th>
+                  <th class="num"><Tooltip :text="t('reports.tips.avgOrderValue')"><span class="has-tip" tabindex="0">{{ t('reports.quarterly.avgOrderValue') }}</span></Tooltip></th>
+                  <th class="num"><Tooltip :text="t('reports.tips.fulfillmentRate')"><span class="has-tip" tabindex="0">{{ t('reports.quarterly.fulfillmentRate') }}</span></Tooltip></th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="q in quarterlyRows" :key="q.quarter">
-                  <td><strong>{{ formatQuarter(q.quarter) }}</strong></td>
-                  <td>{{ toNumber(q.total_orders) }}</td>
-                  <td>{{ formatAmount(q.total_revenue) }}</td>
-                  <td>{{ formatAmount(q.avg_order_value) }}</td>
-                  <td>
+                  <td class="nowrap"><strong>{{ formatQuarter(q.quarter) }}</strong></td>
+                  <td class="num">{{ toNumber(q.total_orders) }}</td>
+                  <td class="num">{{ formatAmount(q.total_revenue) }}</td>
+                  <td class="num">{{ formatAmount(q.avg_order_value) }}</td>
+                  <td class="num">
                     <span :class="getFulfillmentClass(q.fulfillment_rate)">
                       {{ formatFulfillment(q.fulfillment_rate) }}
                     </span>
@@ -49,17 +49,25 @@
           <template #summary>{{ peakMonthSummary }}</template>
           <div class="chart-container">
             <div class="bar-chart">
-              <div v-for="month in monthlyData" :key="month.month" class="bar-wrapper">
-                <div class="bar-container">
-                  <div
-                    class="bar"
-                    :style="{ height: getBarHeight(month.revenue) + 'px' }"
-                    @mouseenter="showBarTip($event, month)"
-                    @mousemove="moveBarTip($event)"
-                    @mouseleave="hideBarTip"
-                  ></div>
+              <div class="y-axis">
+                <span v-for="tick in revenueTicks" :key="tick.key">{{ formatCompact(tick.value) }}</span>
+              </div>
+              <div class="chart-area">
+                <div v-for="month in monthlyData" :key="month.month" class="bar-wrapper">
+                  <div class="bar-container">
+                    <div
+                      class="bar"
+                      :style="{ height: getBarHeight(month.revenue) + 'px' }"
+                      @mouseenter="showBarTip($event, month)"
+                      @mousemove="moveBarTip($event)"
+                      @mouseleave="hideBarTip"
+                    ></div>
+                  </div>
+                  <div class="bar-label">
+                    <span>{{ shortMonth(month.month) }}</span>
+                    <span class="bar-year">{{ monthYear(month.month) }}</span>
+                  </div>
                 </div>
-                <div class="bar-label">{{ formatMonth(month.month) }}</div>
               </div>
             </div>
           </div>
@@ -78,24 +86,24 @@
               <thead>
                 <tr>
                   <th>{{ t('reports.monthOverMonth.month') }}</th>
-                  <th>{{ t('reports.monthOverMonth.orders') }}</th>
-                  <th>{{ t('reports.monthOverMonth.revenue') }}</th>
-                  <th>{{ t('reports.monthOverMonth.change') }}</th>
-                  <th><Tooltip :text="t('reports.tips.growthRate')"><span class="has-tip" tabindex="0">{{ t('reports.monthOverMonth.growthRate') }}</span></Tooltip></th>
+                  <th class="num">{{ t('reports.monthOverMonth.orders') }}</th>
+                  <th class="num">{{ t('reports.monthOverMonth.revenue') }}</th>
+                  <th class="num">{{ t('reports.monthOverMonth.change') }}</th>
+                  <th class="num"><Tooltip :text="t('reports.tips.growthRate')"><span class="has-tip" tabindex="0">{{ t('reports.monthOverMonth.growthRate') }}</span></Tooltip></th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="month in monthlyRows" :key="month.month">
-                  <td><strong>{{ formatMonth(month.month) }}</strong></td>
-                  <td>{{ toNumber(month.order_count) }}</td>
-                  <td>{{ formatAmount(month.revenue) }}</td>
-                  <td>
+                  <td class="nowrap"><strong>{{ formatMonth(month.month) }}</strong></td>
+                  <td class="num">{{ toNumber(month.order_count) }}</td>
+                  <td class="num">{{ formatAmount(month.revenue) }}</td>
+                  <td class="num">
                     <span v-if="previousMonth(month)" :class="getChangeClass(month.revenue, previousMonth(month).revenue)">
                       {{ getChangeValue(month.revenue, previousMonth(month).revenue) }}
                     </span>
                     <span v-else>-</span>
                   </td>
-                  <td>
+                  <td class="num">
                     <span v-if="previousMonth(month)" :class="getChangeClass(month.revenue, previousMonth(month).revenue)">
                       {{ getGrowthRate(month.revenue, previousMonth(month).revenue) }}
                     </span>
@@ -139,7 +147,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrency, formatCurrencyWithDecimals } from '../pure/currency'
+import { formatCurrency, convertAmount } from '../pure/currency'
 import {
   changeClass,
   findMaxBy,
@@ -150,17 +158,24 @@ import {
   formatQuarterLabel,
   fulfillmentClass,
   maxField,
+  parseMonthString,
   previousItem,
   sumField,
   toNumber
 } from '../pure/reports'
-import { scaleToPixels } from '../pure/charts'
+import { scaleToPixels, niceCeil, getAxisTicks } from '../pure/charts'
+import { formatCompactAmount, currencySymbol as symbolFor } from '../pure/spending'
 import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
 import FloatingTip from '../components/ui/FloatingTip.vue'
 import InfoTip from '../components/ui/InfoTip.vue'
 import Tooltip from '../components/ui/Tooltip.vue'
 import Pagination from '../components/ui/Pagination.vue'
 import { usePagination } from '../composables/usePagination'
+
+const monthYear = (monthStr) => {
+  const parsed = parseMonthString(monthStr)
+  return parsed ? parsed.year : ''
+}
 
 export default {
   name: 'Reports',
@@ -247,7 +262,7 @@ export default {
 
     // Amounts are stored in USD and converted to the active currency
     const formatAmount = (value) => {
-      return formatCurrencyWithDecimals(toNumber(value), currentCurrency.value, 2)
+      return formatCurrency(toNumber(value), currentCurrency.value)
     }
 
     const formatAmountWhole = (value) => {
@@ -260,8 +275,20 @@ export default {
     // Convert YYYY-MM to readable format
     const formatMonth = (monthStr) => formatMonthLabel(monthStr, t)
 
-    // Calculate bar height (max height 200px)
-    const getBarHeight = (revenue) => scaleToPixels(toNumber(revenue), maxMonthlyRevenue.value, 200)
+    const revenueScale = computed(() => niceCeil(maxMonthlyRevenue.value))
+    const revenueTicks = computed(() => getAxisTicks(revenueScale.value))
+
+    const getBarHeight = (revenue) => scaleToPixels(toNumber(revenue), revenueScale.value, 200)
+
+    const formatCompact = (usdAmount) => {
+      return formatCompactAmount(convertAmount(usdAmount, currentCurrency.value), symbolFor(currentCurrency.value))
+    }
+
+    const shortMonth = (monthStr) => {
+      const parsed = parseMonthString(monthStr)
+      return parsed ? t(`months.${parsed.monthKey}`) : '-'
+    }
+
 
     const formatFulfillment = formatFulfillmentRate
 
@@ -326,6 +353,10 @@ export default {
       formatQuarter,
       formatMonth,
       getBarHeight,
+      revenueTicks,
+      formatCompact,
+      shortMonth,
+      monthYear,
       barTip,
       showBarTip,
       moveBarTip,
@@ -400,9 +431,28 @@ export default {
 
 .bar-chart {
   display: flex;
-  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 200px;
+  padding-right: var(--space-3);
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--text-muted);
+  border-right: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.chart-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
   justify-content: space-around;
-  height: 250px;
   gap: var(--space-2);
 }
 
@@ -411,6 +461,7 @@ export default {
   flex-direction: column;
   align-items: center;
   flex: 1;
+  min-width: 0;
   max-width: 80px;
 }
 
@@ -423,50 +474,40 @@ export default {
 
 .bar {
   width: 100%;
-  background: linear-gradient(to top, var(--accent), var(--accent));
+  background: var(--accent);
   border-radius: 4px 4px 0 0;
-  transition: all 0.3s;
+  transition: opacity 0.2s;
   cursor: pointer;
 }
 
 .bar:hover {
-  background: linear-gradient(to top, var(--accent), var(--accent));
+  opacity: 0.8;
 }
 
 .bar-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   margin-top: var(--space-2);
+  height: 2.25rem;
   font-size: 0.75rem;
+  line-height: 1.125rem;
   color: var(--text-muted);
-  text-align: center;
-  transform: rotate(-45deg);
   white-space: nowrap;
-  margin-top: var(--space-6);
 }
 
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: var(--space-4);
+.bar-year {
+  font-size: 0.6875rem;
 }
 
-.stat-card {
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: var(--space-6);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.stat-label {
-  font-size: 0.875rem;
-  color: var(--text-muted);
-  margin-bottom: var(--space-2);
-}
-
-.stat-value {
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--text);
+.nowrap {
+  white-space: nowrap;
 }
 
 .badge {

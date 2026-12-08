@@ -166,18 +166,18 @@
           </template>
           <div class="chart-content">
             <div class="horizontal-bar-chart" v-if="categoryData.length > 0">
-              <div v-for="cat in categoryData" :key="cat.name" class="h-bar-item">
+              <div v-for="cat in categoryData" :key="cat.name" class="h-bar-item" :style="{ '--reserve': selectedCurrency === 'JPY' ? '120px' : '72px' }">
                 <div class="h-bar-label">{{ translateCategory(cat.name) }}</div>
                 <div class="h-bar-container">
                   <div
                     class="h-bar"
-                    :style="{ width: (cat.value / maxCategoryValue * 100) + '%', background: cat.color }"
+                    :style="{ width: `calc((100% - var(--reserve)) * ${cat.value / maxCategoryValue})`, background: cat.color }"
                     @mouseenter="showTip($event, `${translateCategory(cat.name)}: ${formatCurrency(Math.round(cat.value), selectedCurrency)}`)"
                     @mousemove="moveTip"
                     @mouseleave="hideTip"
                   >
-                    <span class="h-bar-value">{{ selectedCurrency === 'JPY' ? formatCurrency(cat.value, selectedCurrency) : `$${(cat.value / 1000).toFixed(1)}K` }}</span>
                   </div>
+                  <span class="h-bar-value outside" :style="{ left: `calc((100% - var(--reserve)) * ${cat.value / maxCategoryValue} + 8px)` }">{{ barLabel(cat) }}</span>
                 </div>
               </div>
             </div>
@@ -216,15 +216,15 @@
               <tbody>
                 <template v-for="item in shortageRows" :key="item.id">
                   <tr class="clickable-row" @click="showBacklogDetail(item)">
-                    <td><strong>{{ item.order_id }}</strong></td>
-                    <td><strong>{{ item.item_sku }}</strong></td>
-                    <td><TruncatedText :text="translateProductName(item.item_name)" max-width="240px" /></td>
-                    <td>
+                    <td class="nowrap"><strong>{{ item.order_id }}</strong></td>
+                    <td class="nowrap">{{ item.item_sku }}</td>
+                    <td><TruncatedText :text="translateProductName(item.item_name)" max-width="140px" /></td>
+                    <td class="nowrap">
                       <span class="badge danger">
                         {{ Math.abs(item.quantity_needed - item.quantity_available) }} {{ t('dashboard.inventoryShortages.unitsShort') }}
                       </span>
                     </td>
-                    <td>
+                    <td class="nowrap">
                       <button
                         v-if="!item.has_purchase_order"
                         @click.stop="openPOModal(item)"
@@ -292,7 +292,7 @@
                 <tr>
                   <th>{{ t('dashboard.topProducts.product') }}</th>
                   <th><Tooltip :text="t('dashboard.tips.sku')"><span class="has-tip">{{ t('dashboard.topProducts.sku') }}</span></Tooltip></th>
-                  <th>{{ t('dashboard.topProducts.revenue') }}</th>
+                  <th class="num">{{ t('dashboard.topProducts.revenue') }}</th>
                   <th>{{ t('dashboard.topProducts.stockStatus') }}</th>
                   <th><span class="visually-hidden">{{ t('common.details') }}</span></th>
                 </tr>
@@ -301,8 +301,8 @@
                 <template v-for="item in topProductRows" :key="item.sku">
                   <tr class="clickable-row" @click="showProductDetail(item)">
                     <td><strong><TruncatedText :text="translateProductName(item.name)" max-width="260px" /></strong></td>
-                    <td>{{ item.sku }}</td>
-                    <td><strong>{{ formatCurrency(item.revenue, selectedCurrency) }}</strong></td>
+                    <td class="nowrap">{{ item.sku }}</td>
+                    <td class="num"><strong>{{ formatCurrency(item.revenue, selectedCurrency) }}</strong></td>
                     <td>
                       <span :class="['badge', getStockBadge(item.stockLevel)]">
                         {{ translateStockLevel(item.stockLevel) }}
@@ -480,6 +480,7 @@ export default {
 
     const totalUnitsShort = computed(() => sumUnitsShort(backlogItems.value))
 
+    const barLabel = (cat) => (currentCurrency.value === 'JPY' ? formatCurrency(cat.value, currentCurrency.value) : `$${(cat.value / 1000).toFixed(1)}K`)
     const { isOpen: kpiOpen, toggle: toggleKpi } = usePersistentToggle('dashboard.kpi', true)
     const backlogRows = useExpandableRows()
     const shortagePage = usePagination(({ page, pageSize }) => api.getBacklog({ page, pageSize }))
@@ -603,6 +604,7 @@ export default {
       topCategory,
       totalUnitsShort,
       kpiOpen,
+      barLabel,
       toggleKpi,
       backlogRows,
       productRows,
@@ -676,11 +678,33 @@ export default {
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-6);
 }
 
+@media (min-width: 1920px) {
+  .kpi-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-grid > .kpi-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .kpi-card {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -690,9 +714,26 @@ export default {
 
 .kpi-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  min-height: 20px;
+  line-height: 20px;
+  min-width: 0;
+}
+
+.kpi-header > :deep(*) {
+  line-height: 1;
+}
+
+.kpi-header > .kpi-label {
+  line-height: 20px;
+}
+
+.kpi-header > :deep(.info-tip) {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  flex: none;
 }
 
 .kpi-toggle {
@@ -735,17 +776,23 @@ export default {
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.025em;
+  min-width: 0;
+  flex: 0 1 auto;
 }
 
 .kpi-value {
   font-size: 2rem;
   font-weight: 700;
   color: var(--text);
-  margin-bottom: var(--space-3);
   letter-spacing: -0.025em;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kpi-progress-bar {
+  align-self: end;
   width: 100%;
   height: 6px;
   background: var(--border);
@@ -814,7 +861,7 @@ export default {
 /* Order Health Dashboard Styles */
 .order-health-container {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: var(--space-6);
   align-items: center;
   padding: var(--space-4);
@@ -856,6 +903,7 @@ export default {
 }
 
 .legend-item-compact {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -889,7 +937,8 @@ export default {
 }
 
 .health-metric-value {
-  font-size: 1.75rem;
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  white-space: nowrap;
   font-weight: 700;
   color: var(--text);
   letter-spacing: -0.025em;
@@ -921,8 +970,8 @@ export default {
 }
 
 .h-bar-label {
-  width: 120px;
-  min-width: 120px;
+  width: 116px;
+  min-width: 116px;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -934,10 +983,12 @@ export default {
   height: 32px;
   background: var(--bg);
   border-radius: var(--radius);
-  overflow: hidden;
+  position: relative;
+  min-width: 0;
 }
 
 .h-bar {
+  border-radius: var(--radius);
   height: 100%;
   display: flex;
   align-items: center;
@@ -950,6 +1001,14 @@ export default {
   font-size: 0.813rem;
   font-weight: 700;
   color: var(--surface);
+  white-space: nowrap;
+}
+
+.h-bar-value.outside {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
 }
 
 .line-chart {

@@ -1,31 +1,33 @@
 <template>
   <div class="categories">
     <div class="page-header">
-      <h2>{{ t('categoriesPage.title') }}</h2>
-      <p>{{ t('categoriesPage.description') }}</p>
+      <div class="title-with-info">
+        <h2>{{ t('categoriesPage.title') }}</h2>
+        <InfoTip :text="t('categoriesPage.description')" />
+      </div>
     </div>
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else-if="insights.length === 0" class="loading">{{ t('categoriesPage.noData') }}</div>
     <div v-else>
-      <div class="summary-grid">
-        <div class="card summary-card">
-          <span class="summary-label">{{ t('categoriesPage.totalStockValue') }}</span>
-          <span class="summary-value">{{ formatMoney(totalStockValue) }}</span>
+      <div class="stats-grid summary-grid">
+        <div class="stat-card info">
+          <div class="stat-label">{{ t('categoriesPage.totalStockValue') }}</div>
+          <div class="stat-value">{{ formatMoney(totalStockValue) }}</div>
         </div>
-        <div class="card summary-card">
-          <span class="summary-label">{{ t('categoriesPage.avgHealth') }}</span>
-          <span class="summary-value">{{ avgHealth }}</span>
+        <div class="stat-card">
+          <div class="stat-label">{{ t('categoriesPage.avgHealth') }}</div>
+          <div class="stat-value">{{ avgHealth }}</div>
         </div>
-        <div class="card summary-card">
-          <span class="summary-label">{{ t('categoriesPage.criticalCategories') }}</span>
-          <span class="summary-value" :class="{ danger: criticalCount > 0 }">{{ criticalCount }}</span>
+        <div class="stat-card" :class="{ danger: criticalCount > 0 }">
+          <div class="stat-label">{{ t('categoriesPage.criticalCategories') }}</div>
+          <div class="stat-value">{{ criticalCount }}</div>
         </div>
       </div>
 
-      <div class="card chart-card">
-        <h3 class="section-title">{{ t('categoriesPage.chartTitle') }}</h3>
+      <CollapsibleCard id="categories.chart" :title="t('categoriesPage.chartTitle')">
+        <div ref="chartWrap" class="chart-wrap">
         <svg :viewBox="`0 0 ${chartW} ${chartH}`" class="bar-chart" role="img" :aria-label="t('categoriesPage.chartTitle')">
           <g v-for="(row, i) in chartRows" :key="row.id">
             <text :x="labelW - 8" :y="rowY(i) + 18" text-anchor="end" class="chart-label">{{ translateCategory(row.name) }}</text>
@@ -35,18 +37,20 @@
             <text :x="labelW + row.revenueW + 6" :y="rowY(i) + 29" class="chart-value">{{ formatMoney(row.revenue) }}</text>
           </g>
         </svg>
+        </div>
         <FloatingTip :visible="tip.visible" :x="tip.x" :y="tip.y">{{ tip.text }}</FloatingTip>
         <div class="legend">
-          <span class="legend-item"><span class="swatch solid"></span>{{ t('categoriesPage.stockValue') }}</span>
+          <span class="legend-item"><span class="swatch"></span>{{ t('categoriesPage.stockValue') }}</span>
           <span class="legend-item"><span class="swatch faded"></span>{{ t('categoriesPage.revenue') }}</span>
         </div>
-      </div>
+      </CollapsibleCard>
 
-      <div class="category-grid">
+      <CollapsibleCard id="categories.insights" :title="t('categoriesPage.insightsTitle')">
+      <div :class="['category-grid', { 'has-expanded': expandedId !== null }]">
         <div
           v-for="ins in insights"
           :key="ins.category.id"
-          class="card category-card"
+          class="category-card"
           :style="{ borderLeftColor: ins.category.color }"
           role="button"
           tabindex="0"
@@ -162,12 +166,13 @@
           </div>
         </div>
       </div>
+      </CollapsibleCard>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
@@ -186,6 +191,8 @@ import {
 import Tooltip from '../components/ui/Tooltip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
 import FloatingTip from '../components/ui/FloatingTip.vue'
+import InfoTip from '../components/ui/InfoTip.vue'
+import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
 
 const { t, currentCurrency } = useI18n()
 const { selectedLocation, getCurrentFilters } = useFilters()
@@ -224,14 +231,27 @@ const totalStockValue = computed(() => insights.value.reduce((s, i) => s + i.sto
 const avgHealth = computed(() => averageHealth(insights.value))
 const criticalCount = computed(() => insights.value.filter(i => i.health_status === 'critical').length)
 
-const labelW = 130
-const barMax = 520
-const chartW = labelW + barMax + 120
+const labelW = 120
+const valueW = 80
+const chartWrap = ref(null)
+const chartW = ref(720)
+const barMax = computed(() => Math.max(120, chartW.value - labelW - valueW))
+let resizeObserver = null
+watch(chartWrap, (el) => {
+  resizeObserver?.disconnect()
+  if (!el) {return}
+  resizeObserver = new ResizeObserver(([entry]) => {
+    const w = Math.round(entry.contentRect.width)
+    if (w > 0) {requestAnimationFrame(() => { chartW.value = w })}
+  })
+  resizeObserver.observe(el)
+})
+onBeforeUnmount(() => resizeObserver?.disconnect())
 const rowH = 44
 const chartH = computed(() => Math.max(1, insights.value.length) * rowH + 8)
 const rowY = (i) => i * rowH + 4
 
-const chartRows = computed(() => buildCategoryChartRows(insights.value, barMax))
+const chartRows = computed(() => buildCategoryChartRows(insights.value, barMax.value))
 
 const loadData = async () => {
   try {
@@ -251,42 +271,33 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.page-header { margin-bottom: var(--space-6); }
-.page-header h2 { margin-bottom: var(--space-1); }
-.page-header p { color: var(--text-muted); font-size: 0.875rem; }
-
 .loading, .error { padding: var(--space-8); text-align: center; color: var(--text-muted); }
 .error { color: var(--danger); }
 
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-.summary-card { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-6); }
-.summary-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
-.summary-value { font-size: 1.75rem; font-weight: 700; color: var(--text); }
-.summary-value.danger { color: var(--danger); }
+.summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.summary-grid > * { min-width: 0; }
 
-.chart-card { padding: var(--space-6); margin-bottom: var(--space-6); }
-.section-title { font-size: 16px; font-weight: 600; margin: 0 0 var(--space-4); color: var(--text); }
-.bar-chart { width: 100%; height: auto; }
+.chart-wrap { width: 100%; min-width: 0; }
+.bar-chart { width: 100%; height: auto; display: block; }
 .chart-label { font-size: 12px; fill: var(--text); font-weight: 500; }
-.chart-value { font-size: 11px; fill: var(--text-muted); }
-.legend { display: flex; gap: var(--space-4); margin-top: var(--space-2); font-size: 0.75rem; color: var(--text-muted); }
-.legend-item { display: flex; align-items: center; gap: var(--space-1); }
-.swatch.solid { background: var(--text); }
+.chart-value { font-size: 12px; fill: var(--text-muted); }
+.legend { display: flex; gap: var(--space-4); margin-top: var(--space-2); font-size: 12px; color: var(--text-muted); }
+.legend-item { display: flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 .swatch { width: 12px; height: 12px; border-radius: 2px; background: var(--text-muted); }
 .swatch.faded { opacity: 0.4; }
 
 .category-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
+.category-grid > * { min-width: 0; }
+.category-grid.has-expanded { align-items: start; }
 .category-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-left: 4px solid var(--border);
+  border-radius: var(--radius);
   padding: var(--space-4) var(--space-6);
   cursor: pointer;
   display: flex;
@@ -294,16 +305,18 @@ onMounted(loadData)
   gap: var(--space-3);
 }
 .category-card:focus-visible { outline: 2px solid var(--accent); }
-.card-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
-.card-heading h3 { margin: 0 0 var(--space-2); font-size: 1rem; }
-.card-desc { margin: 0 0 var(--space-3); font-size: 0.813rem; color: var(--text-muted); }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); min-height: 56px; }
+.card-heading { min-width: 0; }
+.card-heading h3 { margin: 0 0 var(--space-2); font-size: 16px; font-weight: 600; white-space: nowrap; }
+.card-desc { margin: 0 0 var(--space-3); font-size: 13px; color: var(--text-muted); }
 .badges { display: flex; gap: var(--space-2); align-items: center; }
 .abc-badge, .low-badge, .more-badge {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 0.688rem;
+  font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
   background: var(--bg);
   border: 1px solid var(--border);
   color: var(--text);
@@ -314,9 +327,9 @@ onMounted(loadData)
 .ring { width: 56px; height: 56px; display: block; }
 .ring-text { font-size: 18px; font-weight: 700; fill: var(--text); }
 
-.metric { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: var(--space-3); }
-.metric-label { font-size: 0.688rem; color: var(--text-muted); font-weight: 600; }
-.metric-value { font-size: 0.875rem; font-weight: 600; color: var(--text); min-width: 48px; text-align: right; }
+.metric { display: grid; grid-template-columns: 104px minmax(0, 1fr) 64px; align-items: center; gap: var(--space-3); min-height: 24px; }
+.metric-label { font-size: 12px; color: var(--text-muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-value { font-size: 14px; font-weight: 600; color: var(--text); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .gauge { position: relative; height: 8px; border-radius: 4px; background: var(--border); width: 100%; }
 .gauge-fill { height: 100%; border-radius: 4px; }
 .gauge-mark { position: absolute; left: 33.33%; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: 0.6; }
@@ -326,18 +339,19 @@ onMounted(loadData)
 .metric :deep(.ui-tooltip-trigger) { min-width: 0; }
 .metric > :nth-child(2) :deep(.ui-tooltip-trigger), .metric > :nth-child(2) { display: flex; width: 100%; }
 .rec-line :deep(.ui-tooltip-trigger) { min-width: 0; }
+.rec-line :deep(.ui-tooltip-trigger:has(.more-badge)) { flex-shrink: 0; min-width: auto; }
 .growth { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
 .growth.up { color: var(--success); }
 .growth.down { color: var(--danger); }
 .arrow { width: 10px; height: 10px; }
 
-.rec-line { display: flex; align-items: center; gap: var(--space-2); font-size: 0.813rem; color: var(--text); min-width: 0; }
+.rec-line { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--text); min-width: 0; margin-top: auto; min-height: 24px; }
 .tag {
   display: inline-block;
   padding: 2px 8px;
   margin: 0 var(--space-1) var(--space-1) 0;
   border-radius: 999px;
-  font-size: 0.688rem;
+  font-size: 12px;
   background: var(--bg);
   border: 1px solid var(--border);
   color: var(--text-muted);
@@ -345,14 +359,17 @@ onMounted(loadData)
 .tag.handling { color: var(--info); border-color: color-mix(in srgb, var(--info) 35%, var(--surface)); }
 .tag.sku { color: var(--danger); }
 .rec-list { margin: 0; padding-left: 1.1rem; }
-.muted { color: var(--text-muted); font-size: 0.813rem; margin: 0; }
+.muted { color: var(--text-muted); font-size: 13px; margin: 0; }
 
 .details { border-top: 1px solid var(--border); padding-top: var(--space-3); cursor: default; }
-.details dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); font-size: 0.813rem; }
+.details dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); font-size: 13px; }
 .details dt { color: var(--text-muted); font-weight: 600; }
 .details dd { margin: 0; color: var(--text); }
 
-@media (max-width: 900px) {
-  .summary-grid { grid-template-columns: 1fr; }
+@media (min-width: 1400px) {
+  .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .summary-grid { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

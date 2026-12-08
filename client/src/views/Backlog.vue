@@ -37,9 +37,9 @@
           <table class="backlog-table">
             <thead>
               <tr>
-                <th>{{ t('dashboard.inventoryShortages.orderId') }}</th>
+                <th class="nowrap">{{ t('dashboard.inventoryShortages.orderId') }}</th>
                 <th>{{ t('dashboard.inventoryShortages.itemName') }}</th>
-                <th>
+                <th class="num">
                   <Tooltip :text="t('backlog.shortageTip')">
                     <span class="has-tip" tabindex="0">{{ t('dashboard.inventoryShortages.shortage') }}</span>
                   </Tooltip>
@@ -51,14 +51,14 @@
             <tbody>
               <template v-for="item in backlogRows" :key="item.id">
                 <tr>
-                  <td><strong>{{ item.order_id }}</strong></td>
+                  <td class="nowrap"><strong>{{ item.order_id }}</strong></td>
                   <td><TruncatedText :text="translateProductName(item.item_name)" max-width="320px" /></td>
-                  <td>
+                  <td class="num nowrap">
                     <span class="badge danger">
                       {{ item.quantity_needed - item.quantity_available }} {{ t('dashboard.inventoryShortages.unitsShort') }}
                     </span>
                   </td>
-                  <td>
+                  <td class="nowrap">
                     <span :class="['badge', item.priority]">
                       {{ translatePriority(item.priority) }}
                     </span>

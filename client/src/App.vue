@@ -472,10 +472,10 @@ body {
   position: sticky;
   top: 0;
   z-index: 90;
-  height: 64px;
+  min-height: 64px;
   display: flex;
   align-items: center;
-  padding: 0 var(--space-8);
+  padding: var(--space-2) var(--space-8);
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -517,21 +517,56 @@ body {
   border-radius: var(--radius);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: var(--space-2);
+  align-content: start;
+  min-width: 0;
+}
+
+.stats-grid > *,
+.stat-card > * {
+  min-width: 0;
 }
 
 .stat-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 20px;
+  line-height: 20px;
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin-bottom: var(--space-2);
+}
+
+.stat-label > * {
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .stat-value {
-  font-size: 28px;
+  font-size: clamp(18px, 2vw, 28px);
+  line-height: 1.2;
   font-weight: 600;
   color: var(--text);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nowrap {
+  white-space: nowrap;
 }
 
 .stat-card.warning .stat-value {
@@ -618,6 +653,7 @@ tbody tr:hover {
 
 .badge {
   display: inline-block;
+  white-space: nowrap;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius);
   font-size: 12px;

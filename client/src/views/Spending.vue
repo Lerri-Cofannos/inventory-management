@@ -11,30 +11,31 @@
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else>
       <!-- Revenue & Financial KPIs -->
-      <div class="stats-grid-finance">
-        <div class="stat-card revenue-card">
-          <div class="stat-label">{{ t('finance.totalRevenue') }}</div>
-          <div class="stat-value">{{ formatCurrency(revenueMetrics.totalRevenue) }}</div>
-          <div class="stat-change positive">
-            <span class="change-icon">↑</span>
-            {{ t('finance.fromOrders', { count: revenueMetrics.orderCount }) }}
+      <div class="stats-grid finance-stats">
+        <div class="stat-card">
+          <div class="stat-label-row">
+            <span class="stat-label">{{ t('finance.totalRevenue') }}</span>
+            <InfoTip :text="t('finance.fromOrders', { count: revenueMetrics.orderCount })" />
           </div>
+          <div class="stat-value">{{ formatCurrency(revenueMetrics.totalRevenue) }}</div>
         </div>
-        <div class="stat-card cost-card">
-          <div class="stat-label title-with-info">
-            {{ t('finance.totalCosts') }}
+        <div class="stat-card">
+          <div class="stat-label-row">
+            <span class="stat-label">{{ t('finance.totalCosts') }}</span>
             <InfoTip :text="t('finance.costBreakdown')" />
           </div>
           <div class="stat-value">{{ formatCurrency(totalCosts) }}</div>
         </div>
-        <div class="stat-card profit-card">
-          <div class="stat-label">{{ t('finance.netProfit') }}</div>
+        <div class="stat-card">
+          <div class="stat-label-row">
+            <span class="stat-label">{{ t('finance.netProfit') }}</span>
+            <InfoTip :text="`${profitMargin}% ${t('finance.margin')}`" />
+          </div>
           <div class="stat-value">{{ formatCurrency(netProfit) }}</div>
-          <div class="stat-meta">{{ profitMargin }}% {{ t('finance.margin') }}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label title-with-info">
-            {{ t('finance.avgOrderValue') }}
+          <div class="stat-label-row">
+            <span class="stat-label">{{ t('finance.avgOrderValue') }}</span>
             <InfoTip :text="t('finance.perOrderRevenue')" />
           </div>
           <div class="stat-value">{{ formatCurrency(revenueMetrics.avgOrderValue) }}</div>
@@ -102,7 +103,7 @@
         </div>
       </CollapsibleCard>
 
-      <div class="two-column-grid">
+      <div class="lower-cards">
         <!-- Category Spending Breakdown -->
         <CollapsibleCard id="finance.categorySpending" :title="t('finance.categorySpending.title')" :default-open="false">
           <template #summary>{{ categorySummary }}</template>
@@ -134,9 +135,9 @@
                 <tr>
                   <th>{{ t('finance.transactions.id') }}</th>
                   <th>{{ t('finance.transactions.description') }}</th>
-                  <th>{{ t('finance.transactions.vendor') }}</th>
+                  <th class="col-vendor">{{ t('finance.transactions.vendor') }}</th>
                   <th>{{ t('finance.transactions.date') }}</th>
-                  <th class="text-right">{{ t('finance.transactions.amount') }}</th>
+                  <th class="num">{{ t('finance.transactions.amount') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -149,11 +150,11 @@
                   class="clickable-row"
                   @click="handleTransactionClick(transaction)"
                 >
-                  <td class="transaction-id">{{ transaction.id.toString().padStart(3, '0') }}</td>
-                  <td class="transaction-description"><TruncatedText :text="transaction.description" max-width="180px" /></td>
-                  <td class="transaction-vendor"><TruncatedText :text="transaction.vendor" max-width="140px" /></td>
-                  <td class="transaction-date">{{ formatDateShort(transaction.date) }}</td>
-                  <td class="transaction-amount text-right">{{ formatCurrency(transaction.amount) }}</td>
+                  <td class="transaction-id nowrap">{{ transaction.id.toString().padStart(3, '0') }}</td>
+                  <td class="transaction-description"><TruncatedText :text="transaction.description" max-width="260px" /></td>
+                  <td class="transaction-vendor col-vendor"><TruncatedText :text="transaction.vendor" max-width="180px" /></td>
+                  <td class="transaction-date nowrap">{{ formatDateShort(transaction.date) }}</td>
+                  <td class="transaction-amount num">{{ formatCurrency(transaction.amount) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -496,25 +497,38 @@ export default {
 </script>
 
 <style scoped>
-.stat-change {
-  margin-top: var(--space-3);
-  font-size: 0.875rem;
+.finance-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .finance-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stat-label-row {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  min-height: 20px;
+  min-width: 0;
 }
 
-.stat-change.positive {
-  color: var(--success);
+.stat-label-row :deep(.info-tip),
+.stat-label-row :deep(button) {
+  flex: none;
+  line-height: 1;
 }
 
-.stat-change.negative {
-  color: var(--danger);
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.change-icon {
-  font-weight: 700;
-  font-size: 1rem;
+.nowrap {
+  white-space: nowrap;
 }
 
 .chart-card {
@@ -523,11 +537,13 @@ export default {
 
 .chart-legend {
   display: flex;
-  gap: var(--space-6);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
   font-size: 0.875rem;
 }
 
 .legend-item {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -535,42 +551,18 @@ export default {
 }
 
 .legend-dot {
+  flex: none;
   width: 12px;
   height: 12px;
   border-radius: 3px;
 }
 
 .legend-dot.procurement { background: var(--accent); }
-.legend-dot.operational { background: var(--accent); }
+.legend-dot.operational { background: var(--text); }
 .legend-dot.labor { background: var(--success); }
 .legend-dot.overhead { background: var(--warning); }
 .legend-dot.revenue-color { background: var(--text); }
 .legend-dot.cost-color { background: var(--danger); }
-
-.stats-grid-finance {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--space-6);
-  margin-bottom: var(--space-8);
-}
-
-.revenue-card {
-  border-left: 4px solid var(--text);
-}
-
-.cost-card {
-  border-left: 4px solid var(--danger);
-}
-
-.profit-card {
-  border-left: 4px solid var(--accent);
-}
-
-.stat-meta {
-  margin-top: var(--space-2);
-  font-size: 0.813rem;
-  color: var(--text-muted);
-}
 
 .bar-group-revenue {
   display: flex;
@@ -689,7 +681,7 @@ export default {
 }
 
 .bar-segment.procurement { background: var(--accent); }
-.bar-segment.operational { background: var(--accent); }
+.bar-segment.operational { background: var(--text); }
 .bar-segment.labor { background: var(--success); }
 .bar-segment.overhead { background: var(--warning); }
 
@@ -706,16 +698,28 @@ export default {
   color: var(--text-muted);
 }
 
-.two-column-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+.lower-cards {
+  display: flex;
+  flex-direction: column;
   gap: 1.75rem;
 }
 
 .category-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-6);
+}
+
+@media (max-width: 1279px) {
+  .category-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 699px) {
+  .category-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .category-item {
@@ -812,7 +816,7 @@ export default {
   border-bottom: 1px solid var(--border);
 }
 
-.transactions-table th.text-right {
+.transactions-table th.num {
   text-align: right;
 }
 
@@ -862,6 +866,12 @@ export default {
   font-weight: 500;
 }
 
+@media (max-width: 900px) {
+  .col-vendor {
+    display: none;
+  }
+}
+
 .transaction-vendor {
   color: var(--text-muted);
 }
@@ -874,10 +884,6 @@ export default {
 .transaction-amount {
   font-weight: 700;
   color: var(--text);
-}
-
-.text-right {
-  text-align: right;
 }
 
 .modal-overlay {

@@ -90,7 +90,9 @@ const onSize = (event) => props.pager.setPageSize(event.target.value)
 
 .pagination-controls {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  margin-left: auto;
+  white-space: nowrap;
   align-items: center;
   gap: var(--space-4);
 }
