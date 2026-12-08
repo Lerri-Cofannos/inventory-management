@@ -7,17 +7,13 @@ export const getStockStatusKey = (item) => {
   return 'inStock'
 }
 
-export const sortByStatus = (list) => list.toSorted((a, b) =>
-  STATUS_ORDER[getStockStatusKey(a)] - STATUS_ORDER[getStockStatusKey(b)]
-)
-
 export const searchInventory = (items, rawQuery, translateName) => {
   const query = rawQuery.toLowerCase().trim()
-  return sortByStatus(items.filter(item =>
+  return items.filter(item =>
     item.name.toLowerCase().includes(query) ||
     translateName(item.name).toLowerCase().includes(query) ||
     item.sku.toLowerCase().includes(query)
-  ))
+  )
 }
 
 export const countLowStock = (items) => items.filter(item => getStockStatusKey(item) === 'lowStock').length

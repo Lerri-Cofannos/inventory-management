@@ -2,9 +2,9 @@
   <Teleport to="body">
     <Transition name="modal">
       <div v-if="isOpen && inventoryItem" class="modal-overlay" @click="close">
-        <div class="modal-container" @click.stop>
+        <div class="modal-container" role="dialog" aria-modal="true" aria-labelledby="inventory-detail-title" @click.stop>
           <div class="modal-header">
-            <h3 class="modal-title">{{ t('inventoryDetail.title') }}</h3>
+            <h3 id="inventory-detail-title" class="modal-title">{{ t('inventoryDetail.title') }}</h3>
             <Tooltip :text="t('inventoryDetail.closeDialog')">
               <button class="close-button" :aria-label="t('inventoryDetail.closeDialog')" @click="close">
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none">

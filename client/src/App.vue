@@ -36,6 +36,10 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
           <span class="nav-label">{{ t('nav.restocking') }}</span>
         </router-link>
+        <router-link to="/backlog" :class="{ active: $route.path === '/backlog' }" :title="collapsed ? t('nav.backlog') : null">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+          <span class="nav-label">{{ t('nav.backlog') }}</span>
+        </router-link>
         <router-link to="/reports" :class="{ active: $route.path === '/reports' }" :title="collapsed ? t('nav.reports') : null">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-4-4z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>
           <span class="nav-label">{{ t('nav.reports') }}</span>

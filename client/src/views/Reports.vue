@@ -170,7 +170,7 @@ import FloatingTip from '../components/ui/FloatingTip.vue'
 import InfoTip from '../components/ui/InfoTip.vue'
 import Tooltip from '../components/ui/Tooltip.vue'
 import Pagination from '../components/ui/Pagination.vue'
-import { usePagination } from '../composables/usePagination'
+import { useLocalPagination } from '../composables/usePagination'
 
 const monthYear = (monthStr) => {
   const parsed = parseMonthString(monthStr)
@@ -191,10 +191,10 @@ export default {
     const monthlyData = ref([])
     let latestRequestId = 0
 
-    const quarterlyPage = usePagination(({ page, pageSize }) => api.getQuarterlyReports(getCurrentFilters(), { page, pageSize }))
-    const monthlyPage = usePagination(({ page, pageSize }) => api.getMonthlyTrends(getCurrentFilters(), { page, pageSize }))
-    const quarterlyRows = quarterlyPage.items
-    const monthlyRows = monthlyPage.items
+    const quarterlyPage = useLocalPagination(quarterlyData)
+    const monthlyPage = useLocalPagination(monthlyData)
+    const quarterlyRows = quarterlyPage.pagedItems
+    const monthlyRows = monthlyPage.pagedItems
     const quarterlyPager = quarterlyPage.pager
     const monthlyPager = monthlyPage.pager
 
@@ -207,13 +207,9 @@ export default {
       try {
         const filters = getCurrentFilters()
         // Fetch quarterly and monthly data in parallel
-        quarterlyPage.page.value = 1
-        monthlyPage.page.value = 1
         const [quarterly, monthly] = await Promise.all([
           api.getQuarterlyReports(filters),
-          api.getMonthlyTrends(filters),
-          quarterlyPage.load(),
-          monthlyPage.load()
+          api.getMonthlyTrends(filters)
         ])
         if (requestId !== latestRequestId) {return}
         quarterlyData.value = Array.isArray(quarterly) ? quarterly : []
@@ -229,6 +225,8 @@ export default {
     }
 
     watch([selectedPeriod, selectedLocation, selectedCategory, selectedStatus], () => {
+      quarterlyPage.reset()
+      monthlyPage.reset()
       loadData()
     })
 

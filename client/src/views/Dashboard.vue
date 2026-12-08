@@ -483,8 +483,8 @@ export default {
     const barLabel = (cat) => (currentCurrency.value === 'JPY' ? formatCurrency(cat.value, currentCurrency.value) : `$${(cat.value / 1000).toFixed(1)}K`)
     const { isOpen: kpiOpen, toggle: toggleKpi } = usePersistentToggle('dashboard.kpi', true)
     const backlogRows = useExpandableRows()
-    const shortagePage = usePagination(({ page, pageSize }) => api.getBacklog({ page, pageSize }))
-    const shortageRows = shortagePage.items
+    const shortagePage = useLocalPagination(backlogItems)
+    const shortageRows = shortagePage.pagedItems
     const shortagePager = shortagePage.pager
     const productRows = useExpandableRows()
 
@@ -510,8 +510,7 @@ export default {
           api.getDashboardSummary(filters),
           api.getOrders(filters),
           api.getInventory(filters),
-          api.getBacklog(),
-          shortagePage.load()
+          api.getBacklog()
         ])
 
         summary.value = summaryData
@@ -572,10 +571,6 @@ export default {
       const item = backlogItems.value.find(b => b.id === poData.backlog_item_id)
       if (item) {
         item.has_purchase_order = true
-      }
-      const row = shortagePage.items.value.find(b => b.id === poData.backlog_item_id)
-      if (row) {
-        row.has_purchase_order = true
       }
       showPOModal.value = false
     }

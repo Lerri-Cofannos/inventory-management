@@ -114,7 +114,7 @@ import InfoTip from '../components/ui/InfoTip.vue'
 import Tooltip from '../components/ui/Tooltip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
 import Pagination from '../components/ui/Pagination.vue'
-import { usePagination } from '../composables/usePagination'
+import { useLocalPagination } from '../composables/usePagination'
 import { translatePriorityLabel } from '../pure/labels'
 import { filterByField } from '../pure/inventory'
 
@@ -127,8 +127,8 @@ export default {
     const error = ref(null)
     const backlogItems = ref([])
     const { isExpanded, toggle: toggleRow } = useExpandableRows()
-    const backlogPage = usePagination(({ page, pageSize }) => api.getBacklog({ page, pageSize }))
-    const backlogRows = backlogPage.items
+    const backlogPage = useLocalPagination(backlogItems)
+    const backlogRows = backlogPage.pagedItems
     const backlogPager = backlogPage.pager
 
     const translatePriority = (priority) => translatePriorityLabel(priority, t)
@@ -137,8 +137,7 @@ export default {
       try {
         loading.value = true
         error.value = null
-        const [all] = await Promise.all([api.getBacklog(), backlogPage.load()])
-        backlogItems.value = all
+        backlogItems.value = await api.getBacklog()
       } catch (err) {
         error.value = t('backlog.loadError', { message: err.message })
       } finally {

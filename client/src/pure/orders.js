@@ -3,9 +3,6 @@ import { MONTH_NAMES } from './labels'
 const MS_PER_DAY = 1000 * 60 * 60 * 24
 const MONTHLY_GOAL = 800000
 
-export const sortByOrderDate = (list) =>
-  list.toSorted((a, b) => new Date(a.order_date) - new Date(b.order_date))
-
 export const sumTotalCost = (list) => list.reduce((sum, o) => sum + (o.total_cost || 0), 0)
 
 export const sumOrderValue = (orders) => orders.reduce((sum, o) => sum + (o.total_value || 0), 0)

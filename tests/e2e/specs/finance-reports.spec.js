@@ -160,7 +160,7 @@ test.describe('demand forecast', () => {
     expect(skus).toEqual(firstPage.items.map((f) => f.item_sku))
     for (const [index, f] of firstPage.items.entries()) {
       await expect(rows.nth(index).locator('td').nth(2)).toHaveText(String(f.forecasted_demand))
-      await expect(rows.nth(index).locator('.badge')).toHaveText(f.trend)
+      await expect(rows.nth(index).locator('.badge')).toHaveText(f.trend.charAt(0).toUpperCase() + f.trend.slice(1))
     }
   })
 

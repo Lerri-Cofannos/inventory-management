@@ -223,7 +223,7 @@
 </template>
 
 <script>
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
@@ -250,7 +250,7 @@ import { translateMonthName, translateSpendingCategory } from '../pure/labels'
 import CostDetailModal from '../components/CostDetailModal.vue'
 import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
 import Pagination from '../components/ui/Pagination.vue'
-import { usePagination, useLocalPagination } from '../composables/usePagination'
+import { usePagination } from '../composables/usePagination'
 import Tooltip from '../components/ui/Tooltip.vue'
 import InfoTip from '../components/ui/InfoTip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
@@ -273,7 +273,6 @@ export default {
     const error = ref(null)
     const allMonthlySpending = ref([])
     const allCategorySpending = ref([])
-    const allTransactions = ref([])
     const summaryData = ref({})
     const allOrders = ref([])
 
@@ -297,10 +296,6 @@ export default {
 
     const categorySpending = computed(() => {
       return allCategorySpending.value
-    })
-
-    const recentTransactions = computed(() => {
-      return filterByPeriod(allTransactions.value, 'date', selectedPeriod.value)
     })
 
     const summary = computed(() => {
@@ -347,12 +342,12 @@ export default {
       return niceCeil(maxStackedTotal(monthlySpending.value))
     })
 
-    const periodActive = computed(() => selectedPeriod.value !== 'all')
-    const serverTransactions = usePagination(({ page, pageSize }) => api.getTransactions({ page, pageSize }))
-    const localTransactions = useLocalPagination(recentTransactions)
-    watch(selectedPeriod, () => localTransactions.reset())
-    const transactionRows = computed(() => (periodActive.value ? localTransactions.pagedItems.value : serverTransactions.items.value))
-    const transactionsPager = computed(() => (periodActive.value ? localTransactions.pager : serverTransactions.pager))
+    const serverTransactions = usePagination(
+      ({ page, pageSize }) => api.getTransactions(getCurrentFilters(), { page, pageSize }),
+      { sources: [selectedPeriod] }
+    )
+    const transactionRows = serverTransactions.items
+    const transactionsPager = serverTransactions.pager
 
     const revenueTicks = computed(() => getAxisTicks(revenueScale.value))
 
@@ -362,11 +357,10 @@ export default {
       try {
         loading.value = true
         error.value = null
-        const [summaryRes, monthlyRes, categoryRes, transactionsRes, ordersRes] = await Promise.all([
+        const [summaryRes, monthlyRes, categoryRes, ordersRes] = await Promise.all([
           api.getSpendingSummary(),
           api.getMonthlySpending(),
           api.getCategorySpending(),
-          api.getTransactions(),
           api.getOrders(),
           serverTransactions.load()
         ])
@@ -374,7 +368,6 @@ export default {
         summaryData.value = summaryRes
         allMonthlySpending.value = monthlyRes
         allCategorySpending.value = categoryRes
-        allTransactions.value = transactionsRes
         allOrders.value = ordersRes
       } catch (err) {
         error.value = t('finance.loadError', { detail: err.message })

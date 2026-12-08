@@ -2,9 +2,9 @@
   <div class="filters-bar">
     <div class="filters-container">
       <div class="filters-grid">
-        <div class="filter-group">
-          <label>{{ t('filters.timePeriod') }}</label>
-          <select v-model="selectedPeriod" class="filter-select">
+        <div :class="['filter-group', { disabled: !applicable.period }]" :title="applicable.period ? null : t('filters.notApplicable')">
+          <label for="filter-period">{{ t('filters.timePeriod') }}</label>
+          <select id="filter-period" v-model="selectedPeriod" class="filter-select" :disabled="!applicable.period">
             <option value="all">{{ t('filters.allMonths') }}</option>
             <option value="2025-01">{{ t('months.january') }}</option>
             <option value="2025-02">{{ t('months.february') }}</option>
@@ -21,9 +21,9 @@
           </select>
         </div>
 
-        <div class="filter-group">
-          <label>{{ t('filters.location') }}</label>
-          <select v-model="selectedLocation" class="filter-select">
+        <div :class="['filter-group', { disabled: !applicable.location }]" :title="applicable.location ? null : t('filters.notApplicable')">
+          <label for="filter-location">{{ t('filters.location') }}</label>
+          <select id="filter-location" v-model="selectedLocation" class="filter-select" :disabled="!applicable.location">
             <option value="all">{{ t('filters.all') }}</option>
             <option value="San Francisco">{{ t('warehouses.sanFrancisco') }}</option>
             <option value="London">{{ t('warehouses.london') }}</option>
@@ -31,17 +31,17 @@
           </select>
         </div>
 
-        <div class="filter-group">
-          <label>{{ t('filters.category') }}</label>
-          <select v-model="selectedCategory" class="filter-select">
+        <div :class="['filter-group', { disabled: !applicable.category }]" :title="applicable.category ? null : t('filters.notApplicable')">
+          <label for="filter-category">{{ t('filters.category') }}</label>
+          <select id="filter-category" v-model="selectedCategory" class="filter-select" :disabled="!applicable.category">
             <option value="all">{{ t('filters.all') }}</option>
             <option v-for="cat in categoryOptions" :key="cat.id" :value="cat.name">{{ translateCategory(cat.name) }}</option>
           </select>
         </div>
 
-        <div class="filter-group">
-          <label>{{ t('filters.orderStatus') }}</label>
-          <select v-model="selectedStatus" class="filter-select">
+        <div :class="['filter-group', { disabled: !applicable.status }]" :title="applicable.status ? null : t('filters.notApplicable')">
+          <label for="filter-status">{{ t('filters.orderStatus') }}</label>
+          <select id="filter-status" v-model="selectedStatus" class="filter-select" :disabled="!applicable.status">
             <option value="all">{{ t('filters.all') }}</option>
             <option value="delivered">{{ t('status.delivered') }}</option>
             <option value="shipped">{{ t('status.shipped') }}</option>
@@ -67,10 +67,12 @@
 </template>
 
 <script>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { applicableFilters } from '../pure/filters'
 
 export default {
   name: 'FilterBar',
@@ -85,6 +87,8 @@ export default {
     } = useFilters()
 
     const { t } = useI18n()
+    const route = useRoute()
+    const applicable = computed(() => applicableFilters(route.path))
 
     const categoryOptions = ref([])
 
@@ -110,6 +114,7 @@ export default {
     return {
       t,
       categoryOptions,
+      applicable,
       translateCategory,
       selectedPeriod,
       selectedLocation,
@@ -170,7 +175,21 @@ export default {
   max-width: 100%;
 }
 
-.filter-select:hover {
+.filter-group.disabled {
+  cursor: not-allowed;
+}
+
+.filter-group.disabled label {
+  opacity: 0.5;
+}
+
+.filter-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--bg);
+}
+
+.filter-select:hover:not(:disabled) {
   border-color: var(--text-muted);
 }
 

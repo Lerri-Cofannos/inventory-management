@@ -162,9 +162,9 @@ import InfoTip from '../components/ui/InfoTip.vue'
 import Tooltip from '../components/ui/Tooltip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
 import Pagination from '../components/ui/Pagination.vue'
-import { usePagination } from '../composables/usePagination'
+import { usePagination, useLocalPagination } from '../composables/usePagination'
 import { formatCurrency, formatCurrencyWithDecimals } from '../pure/currency'
-import { sortByOrderDate, sumTotalCost } from '../pure/orders'
+import { sumTotalCost } from '../pure/orders'
 import { orderStatusClass, orderStatusLabel } from '../pure/labels'
 import { formatLocaleDate } from '../pure/dates'
 import { filterByField } from '../pure/inventory'
@@ -206,12 +206,11 @@ export default {
       getCurrentFilters
     } = useFilters()
 
-    const orderPage = usePagination(
-      ({ page, pageSize }) => api.getOrders(getCurrentFilters(), { page, pageSize }),
-      { sources: [selectedPeriod, selectedLocation, selectedCategory, selectedStatus] }
-    )
-    const orderRows = computed(() => sortByOrderDate(orderPage.items.value))
+    const orderPage = useLocalPagination(orders)
+    const orderRows = orderPage.pagedItems
     const orderPager = orderPage.pager
+
+    watch([selectedPeriod, selectedLocation, selectedCategory, selectedStatus], () => orderPage.reset())
 
     const restockPage = usePagination(({ page, pageSize }) => api.getRestockOrders({ page, pageSize }))
     const restockRows = restockPage.items
@@ -222,8 +221,7 @@ export default {
         loading.value = true
         error.value = null
         const filters = getCurrentFilters()
-        const [fetchedOrders] = await Promise.all([api.getOrders(filters), orderPage.load()])
-        orders.value = fetchedOrders
+        orders.value = await api.getOrders(filters)
       } catch (err) {
         error.value = t('orders.loadError', { detail: err.message })
       } finally {

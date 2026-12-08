@@ -9,6 +9,7 @@ export default {
     restocking: 'Restocking',
     reports: 'Reports',
     categories: 'Categories',
+    backlog: 'Backlog',
     expandSidebar: 'Expand sidebar',
     collapseSidebar: 'Collapse sidebar',
     companyName: 'Catalyst Components',
@@ -371,7 +372,8 @@ export default {
     orderStatus: 'Order Status',
     all: 'All',
     allMonths: 'All Months',
-    resetAll: 'Reset all filters'
+    resetAll: 'Reset all filters',
+    notApplicable: 'Not applicable on this page'
   },
 
   purchaseOrder: {
@@ -465,9 +467,9 @@ export default {
 
   // Trends
   trends: {
-    increasing: 'increasing',
-    stable: 'stable',
-    decreasing: 'decreasing'
+    increasing: 'Increasing',
+    stable: 'Stable',
+    decreasing: 'Decreasing'
   },
 
   restockingPage: {
@@ -638,6 +640,7 @@ export default {
     noData: 'No data available',
     viewDetails: 'View Details',
     close: 'Close',
+    closeDialog: 'Close dialog',
     save: 'Save',
     cancel: 'Cancel',
     search: 'Search',

@@ -116,7 +116,7 @@ import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrency, formatCurrencyWithDecimals } from '../pure/currency'
-import { STATUS_CLASS, categoryPillStyle as buildPillStyle, countLowStock, getStockStatusKey, searchInventory, sortByStatus } from '../pure/inventory'
+import { STATUS_CLASS, categoryPillStyle as buildPillStyle, countLowStock, getStockStatusKey, searchInventory } from '../pure/inventory'
 import { translateCategoryName } from '../pure/labels'
 import InventoryDetailModal from '../components/InventoryDetailModal.vue'
 import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
@@ -125,7 +125,7 @@ import InfoTip from '../components/ui/InfoTip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
 import ExpandToggle from '../components/ui/ExpandToggle.vue'
 import Pagination from '../components/ui/Pagination.vue'
-import { usePagination, useLocalPagination } from '../composables/usePagination'
+import { useLocalPagination } from '../composables/usePagination'
 import { useExpandableRows } from '../composables/useDisclosure'
 
 const getStockStatusClass = (item) => STATUS_CLASS[getStockStatusKey(item)]
@@ -168,21 +168,12 @@ export default {
       return searchInventory(items.value, searchQuery.value, translateProductName)
     })
 
-    const serverPage = usePagination(
-      ({ page, pageSize }) => {
-        const filters = getCurrentFilters()
-        return api.getInventory({ warehouse: filters.warehouse, category: filters.category }, { page, pageSize })
-      },
-      { sources: [selectedLocation, selectedCategory] }
-    )
     const localPage = useLocalPagination(searchResults)
 
-    watch(searchQuery, () => localPage.reset())
+    watch([searchQuery, selectedLocation, selectedCategory], () => localPage.reset())
 
-    const filteredItems = computed(() => (
-      searchActive.value ? localPage.pagedItems.value : sortByStatus(serverPage.items.value)
-    ))
-    const activePager = computed(() => (searchActive.value ? localPage.pager : serverPage.pager))
+    const filteredItems = localPage.pagedItems
+    const activePager = localPage.pager
 
     const lowStockCount = computed(() => countLowStock(searchResults.value))
 
@@ -194,11 +185,7 @@ export default {
         error.value = null
         const filters = getCurrentFilters()
         // Inventory doesn't support month/status filters, only warehouse and category
-        const [all] = await Promise.all([
-          api.getInventory({ warehouse: filters.warehouse, category: filters.category }),
-          serverPage.load()
-        ])
-        items.value = all
+        items.value = await api.getInventory({ warehouse: filters.warehouse, category: filters.category })
       } catch (err) {
         error.value = t('inventory.loadError', { detail: err.message })
       } finally {

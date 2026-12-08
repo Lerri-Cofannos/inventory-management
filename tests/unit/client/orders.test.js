@@ -1,16 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
-  sortByOrderDate, sumTotalCost, sumOrderValue, countByStatus, sumStatusCounts, computeOrderHealth, buildCategoryData,
+  sumTotalCost, sumOrderValue, countByStatus, sumStatusCounts, computeOrderHealth, buildCategoryData,
   pickTopCategory, maxCategoryValue, buildOrderTrend, maxOrderCount, buildTopProducts, computeRevenueGoal,
   formatRevenueGoal, calculatePercentage
 } from '../../../client/src/pure/orders'
 
 describe('simple order helpers', () => {
-  it('sortByOrderDate does not mutate', () => {
-    const list = [{ order_date: '2025-02-01' }, { order_date: '2025-01-01' }]
-    expect(sortByOrderDate(list).map(o => o.order_date)).toEqual(['2025-01-01', '2025-02-01'])
-    expect(list[0].order_date).toBe('2025-02-01')
-  })
   it('sums treat missing as 0', () => {
     expect(sumTotalCost([{ total_cost: 5 }, {}])).toBe(5)
     expect(sumOrderValue([{ total_value: 7 }, {}])).toBe(7)

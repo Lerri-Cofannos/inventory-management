@@ -89,7 +89,7 @@ test.describe('purchase orders from inventory shortages', () => {
     await expect(dialog).toContainText(`${item.quantity_needed - item.quantity_available} units`)
     await expect(dialog).toContainText(`${item.days_delayed} days`)
     await expect(dialog).toContainText(item.has_purchase_order ? 'Created' : 'Not created')
-    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click()
     await expect(dialog).toHaveCount(0)
   })
 

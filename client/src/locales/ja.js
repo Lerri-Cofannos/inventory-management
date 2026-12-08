@@ -9,6 +9,7 @@ export default {
     restocking: '補充',
     reports: 'レポート',
     categories: 'カテゴリ',
+    backlog: 'バックログ',
     expandSidebar: 'サイドバーを展開',
     collapseSidebar: 'サイドバーを折りたたむ',
     companyName: '触媒コンポーネンツ',
@@ -371,7 +372,8 @@ export default {
     orderStatus: '注文ステータス',
     all: 'すべて',
     allMonths: 'すべての月',
-    resetAll: 'すべてのフィルターをリセット'
+    resetAll: 'すべてのフィルターをリセット',
+    notApplicable: 'このページでは適用されません'
   },
 
   purchaseOrder: {
@@ -638,6 +640,7 @@ export default {
     noData: 'データがありません',
     viewDetails: '詳細を見る',
     close: '閉じる',
+    closeDialog: 'ダイアログを閉じる',
     save: '保存',
     cancel: 'キャンセル',
     search: '検索',

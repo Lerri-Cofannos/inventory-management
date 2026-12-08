@@ -10,6 +10,7 @@ import Reports from './views/Reports.vue'
 import Restocking from './views/Restocking.vue'
 import Backlog from './views/Backlog.vue'
 import Categories from './views/Categories.vue'
+import { syncFiltersWithUrl } from './composables/useFilters'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -25,6 +26,8 @@ const router = createRouter({
     { path: '/reports', component: Reports }
   ]
 })
+
+syncFiltersWithUrl(router)
 
 const app = createApp(App)
 app.use(router)

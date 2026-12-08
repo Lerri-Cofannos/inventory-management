@@ -10,10 +10,11 @@ const SIDEBAR_ROUTES = [
   { link: 'Finance', path: '/spending', heading: 'Finance Dashboard' },
   { link: 'Demand Forecast', path: '/demand', heading: 'Demand Forecast' },
   { link: 'Restocking', path: '/restocking', heading: 'Restocking' },
+  { link: 'Backlog', path: '/backlog', heading: 'Backlog Management' },
   { link: 'Reports', path: '/reports', heading: 'Performance Reports' }
 ]
 
-const DIRECT_ROUTES = [...SIDEBAR_ROUTES, { path: '/backlog', heading: 'Backlog Management' }]
+const DIRECT_ROUTES = SIDEBAR_ROUTES
 
 const pathRegex = (path) => new RegExp(`^[^?#]*://[^/]+${path === '/' ? '/' : path}$`)
 

@@ -2,11 +2,11 @@
   <Teleport to="body">
     <Transition name="modal">
       <div v-if="isOpen" class="modal-overlay" @click="close">
-        <div class="modal-container tasks-modal-container" @click.stop>
+        <div class="modal-container tasks-modal-container" role="dialog" aria-modal="true" aria-labelledby="tasks-title" @click.stop>
           <div class="modal-header">
-            <h3 class="modal-title">{{ t('tasks.title') }}</h3>
-            <Tooltip :text="t('common.close')">
-              <button class="close-button" :aria-label="t('common.close')" @click="close">
+            <h3 id="tasks-title" class="modal-title">{{ t('tasks.title') }}</h3>
+            <Tooltip :text="t('common.closeDialog')">
+              <button class="close-button" :aria-label="t('common.closeDialog')" @click="close">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
               </svg>

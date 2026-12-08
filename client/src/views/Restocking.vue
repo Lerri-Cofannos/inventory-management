@@ -73,7 +73,7 @@
             </tr>
           </thead>
           <tbody>
-            <template v-for="item in rowsPage.items.value" :key="item.item_sku">
+            <template v-for="item in rowsPage.pagedItems.value" :key="item.item_sku">
               <tr>
                 <td class="nowrap"><strong>{{ item.item_sku }}</strong></td>
                 <td><TruncatedText :text="translateProductName(item.item_name)" max-width="320px" /></td>
@@ -124,7 +124,7 @@ import InfoTip from '../components/ui/InfoTip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
 import ExpandToggle from '../components/ui/ExpandToggle.vue'
 import Pagination from '../components/ui/Pagination.vue'
-import { usePagination } from '../composables/usePagination'
+import { useLocalPagination } from '../composables/usePagination'
 import { useExpandableRows } from '../composables/useDisclosure'
 
 const { t, currentCurrency, currentLocale, translateProductName } = useI18n()
@@ -138,7 +138,8 @@ const submitting = ref(false)
 const error = ref(null)
 const confirmation = ref(null)
 
-const rowsPage = usePagination(({ page, pageSize }) => api.getRestockRecommendations(budget.value, { page, pageSize }))
+const recommendationItems = computed(() => recommendation.value.items)
+const rowsPage = useLocalPagination(recommendationItems)
 const rowsPager = rowsPage.pager
 
 let debounceTimer = null
@@ -163,7 +164,7 @@ const loadRecommendations = async () => {
   error.value = null
   try {
     rowsPage.page.value = 1
-    const [data] = await Promise.all([api.getRestockRecommendations(budget.value), rowsPage.load()])
+    const data = await api.getRestockRecommendations(budget.value)
     if (current !== requestId) {return}
     recommendation.value = data
   } catch (err) {

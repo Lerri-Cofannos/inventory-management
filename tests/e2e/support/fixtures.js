@@ -76,7 +76,7 @@ export const expandCard = async (page, name) => {
 export const pagination = (page, scope = page) => scope.getByRole('navigation', { name: 'Pagination' })
 
 export const modal = (page, title) =>
-  page.locator('.modal-container').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+  page.getByRole('dialog', { name: title, exact: true })
 
 export const failRoute = async (page, pattern, detail = 'Simulated failure') => {
   await page.route(pattern, (route) =>

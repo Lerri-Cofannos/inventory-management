@@ -112,7 +112,7 @@ import InfoTip from '../components/ui/InfoTip.vue'
 import Tooltip from '../components/ui/Tooltip.vue'
 import TruncatedText from '../components/ui/TruncatedText.vue'
 import Pagination from '../components/ui/Pagination.vue'
-import { usePagination, useLocalPagination } from '../composables/usePagination'
+import { useLocalPagination } from '../composables/usePagination'
 import { getChangePercent, getChangeColor } from '../pure/demand'
 import { filterItemsByCategory, filterByField } from '../pure/inventory'
 import { translatePeriodLabel } from '../pure/labels'
@@ -140,12 +140,10 @@ export default {
       return filterItemsByCategory(allForecasts.value, selectedCategory.value)
     })
 
-    const categoryActive = computed(() => selectedCategory.value !== 'all')
-    const serverPage = usePagination(({ page, pageSize }) => api.getDemandForecasts({ page, pageSize }))
     const localPage = useLocalPagination(forecasts)
     watch(selectedCategory, () => localPage.reset())
-    const forecastRows = computed(() => (categoryActive.value ? localPage.pagedItems.value : serverPage.items.value))
-    const demandPager = computed(() => (categoryActive.value ? localPage.pager : serverPage.pager))
+    const forecastRows = localPage.pagedItems
+    const demandPager = localPage.pager
 
     const itemsLabel = (count) => t(count === 1 ? 'demand.itemsCountOne' : 'demand.itemsCount', { count })
 
@@ -153,8 +151,7 @@ export default {
       try {
         loading.value = true
         error.value = null
-        const [all] = await Promise.all([api.getDemandForecasts(), serverPage.load()])
-        allForecasts.value = all
+        allForecasts.value = await api.getDemandForecasts()
       } catch (err) {
         error.value = t('demand.loadError', { detail: err.message })
       } finally {

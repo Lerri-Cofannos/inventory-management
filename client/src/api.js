@@ -73,8 +73,9 @@ export const api = {
     return response.data
   },
 
-  async getTransactions(pagination = null) {
-    const response = await axios.get(`${API_BASE_URL}/spending/transactions`, { params: paginationParams(pagination) })
+  async getTransactions(filters = {}, pagination = null) {
+    const query = buildQueryString(filters, ['month'], pagination)
+    const response = await axios.get(`${API_BASE_URL}/spending/transactions?${query}`)
     return response.data
   },
 

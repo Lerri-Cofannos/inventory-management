@@ -63,7 +63,7 @@ test.describe('tasks', () => {
     await dialog.getByLabel('Task Title').fill('   ')
     await expect(add).toBeDisabled()
 
-    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click()
     await expect(dialog).toHaveCount(0)
   })
 
@@ -114,7 +114,7 @@ test.describe('tasks', () => {
     })
 
     await test.step('pending badge includes the new task', async () => {
-      await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click()
       await expectPendingBadge(page, before + 1)
     })
 
@@ -152,7 +152,7 @@ test.describe('tasks', () => {
     const item = taskItem(dialog, BUILT_IN_TITLES[0])
     await item.getByRole('checkbox').check()
     await expect(item.locator('.status-badge')).toHaveText('Completed')
-    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click()
     await expectPendingBadge(page, before - 1)
   })
 

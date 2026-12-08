@@ -110,8 +110,9 @@ test.describe('global filters', () => {
     const sfSensors = await expectInventoryMatches(page, api, { warehouse: 'San Francisco', category: 'Sensors' })
     expect(sfSensors.every((i) => i.warehouse === 'San Francisco' && i.category === 'Sensors')).toBe(true)
 
-    await filterSelect(page, 'Time Period').selectOption('2025-06')
-    await filterSelect(page, 'Order Status').selectOption('shipped')
+    await expect(filterSelect(page, 'Time Period')).toBeDisabled()
+    await expect(filterSelect(page, 'Order Status')).toBeDisabled()
+    await page.goto('/inventory?warehouse=San+Francisco&category=Sensors&period=2025-06&status=shipped')
     await expectInventoryMatches(page, api, { warehouse: 'San Francisco', category: 'Sensors' })
   })
 

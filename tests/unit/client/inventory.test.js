@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  STATUS_ORDER, STATUS_CLASS, getStockStatusKey, sortByStatus, searchInventory, countLowStock, categoryPillStyle,
+  STATUS_ORDER, STATUS_CLASS, getStockStatusKey, searchInventory, countLowStock, categoryPillStyle,
   inventoryValue, stockPercentage, unitsVsReorder, formatUnitsDelta, backlogShortage, totalUnitsShort,
   filterItemsByCategory, filterByField
 } from '../../../client/src/pure/inventory'
@@ -17,11 +17,6 @@ describe('stock status', () => {
     expect(STATUS_ORDER.lowStock).toBeLessThan(STATUS_ORDER.inStock)
     expect(STATUS_CLASS.adequate).toBe('warning')
   })
-  it('sortByStatus is non-mutating', () => {
-    const list = [item('hi', 100, 10), item('lo', 1, 10), item('mid', 12, 10)]
-    expect(sortByStatus(list).map(i => i.sku)).toEqual(['lo', 'mid', 'hi'])
-    expect(list[0].sku).toBe('hi')
-  })
   it('countLowStock', () => {
     expect(countLowStock([item('a', 1, 10), item('b', 100, 10)])).toBe(1)
     expect(countLowStock([])).toBe(0)
@@ -31,11 +26,11 @@ describe('stock status', () => {
 describe('searchInventory', () => {
   const items = [item('SKU-1', 100, 10, { name: 'Widget' }), item('ABC', 1, 10, { name: 'Gadget' })]
   const identity = (n) => n
-  it('matches name, sku and translated name; sorts by status', () => {
+  it('matches name, sku and translated name; keeps input order', () => {
     expect(searchInventory(items, ' widget ', identity).map(i => i.sku)).toEqual(['SKU-1'])
     expect(searchInventory(items, 'abc', identity).map(i => i.sku)).toEqual(['ABC'])
     expect(searchInventory(items, 'ガジェット', (n) => (n === 'Gadget' ? 'ガジェット' : n)).map(i => i.sku)).toEqual(['ABC'])
-    expect(searchInventory(items, 'et', identity).map(i => i.sku)).toEqual(['ABC', 'SKU-1'])
+    expect(searchInventory(items, 'et', identity).map(i => i.sku)).toEqual(['SKU-1', 'ABC'])
   })
 })
 

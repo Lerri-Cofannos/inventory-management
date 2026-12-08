@@ -43,7 +43,7 @@ test('critical path: overview, filtered inventory, filtered orders', async ({ pa
 
   await test.step('orders keep the warehouse filter and apply the status filter', async () => {
     await navLink(page, 'Orders').click()
-    await expect(page).toHaveURL(/\/orders$/)
+    await expect(page).toHaveURL(/\/orders(\?|$)/)
     await expect(filterSelect(page, 'Location')).toHaveValue('Tokyo')
 
     const rows = page.locator('.orders-table tbody tr').filter({ has: page.locator('td.col-order-number') })
