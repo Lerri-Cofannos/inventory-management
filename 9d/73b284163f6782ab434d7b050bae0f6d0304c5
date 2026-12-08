@@ -1,0 +1,25 @@
+client/src/components/BacklogDetailModal.vue
+  s_15684394abe3ae::t_cbd6d46b701f7b 8-14,26-27,52,94-95
+client/src/components/ProductDetailModal.vue
+  s_15684394abe3ae::t_cbd6d46b701f7b 8-14,26-27,61,92-93
+client/src/views/Dashboard.vue
+  s_15684394abe3ae::t_3f9508e8870d8b 12-26,30,41,52,63,74,92,101-103,107-109,113-115,119-121,144-146,152-154,160,163-166,172-178,186,189-197,209,213,217-277,281,284-287,293,296,300-332,336,340
+  s_15684394abe3ae::t_d0561cae92d4ba 373-379,387-392,528-532,637-656,793-802,878-880,884-917,931
+  s_15684394abe3ae::t_1012b2bd50a24a 341
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9d73b284163f6782ab434d7b050bae0f6d0304c5",
+  "prompts": {},
+  "sessions": {
+    "s_15684394abe3ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e48137c6-db14-416d-821f-50c94f5a6de2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
