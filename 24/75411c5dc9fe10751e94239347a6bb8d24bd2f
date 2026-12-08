@@ -1,0 +1,22 @@
+client/src/components/CostDetailModal.vue
+  s_57fb86015512d8::t_77c7c4462389cb 7-8,18-19,33-34,37,49-50,53,65-66,69,80-81,84,90,101,103,124-127,129,131-133
+client/src/views/Spending.vue
+  s_57fb86015512d8::t_dfa05298e63af0 50,54-58,81,85-91,110,142-144,155,169-214,219,223,244,274-278,284,319,331,367-368,387-393,396-399,403,428-431,436-462,464-465,469-470,473-480,484-485,532-536,558-559,561-563,570-571,574,712,716,735-742,784-785,921-934,964-1106
+  s_57fb86015512d8::t_cf75ac5d9dc0f1 418
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2475411c5dc9fe10751e94239347a6bb8d24bd2f",
+  "prompts": {},
+  "sessions": {
+    "s_57fb86015512d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cbd3a4fa-d309-4e70-873b-0ac75728da01",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
