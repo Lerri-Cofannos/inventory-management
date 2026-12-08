@@ -9,14 +9,27 @@
     <div v-else>
       <!-- Key Performance Indicators -->
       <div class="kpi-section">
-        <h3 class="section-title">{{ t('dashboard.kpi.title') }}</h3>
-        <div class="kpi-grid">
+        <h3 class="section-title">
+          <button
+            type="button"
+            class="kpi-toggle"
+            :aria-expanded="kpiOpen"
+            aria-controls="dashboard-kpi-body"
+            @click="toggleKpi"
+          >
+            <svg class="kpi-chevron" :class="{ open: kpiOpen }" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+              <path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            {{ t('dashboard.kpi.title') }}
+          </button>
+        </h3>
+        <div v-show="kpiOpen" id="dashboard-kpi-body" class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-header">
               <span class="kpi-label">{{ t('dashboard.kpi.inventoryTurnover') }}</span>
+              <InfoTip :text="`${t('dashboard.kpi.goal')}: 4.5 (-6.67%)`" />
             </div>
             <div class="kpi-value">4.2</div>
-            <div class="kpi-goal">{{ t('dashboard.kpi.goal') }}: 4.5 (-6.67%)</div>
             <div class="kpi-progress-bar">
               <div class="kpi-progress" style="width: 93.33%"></div>
             </div>
@@ -25,9 +38,9 @@
           <div class="kpi-card">
             <div class="kpi-header">
               <span class="kpi-label">{{ t('dashboard.kpi.ordersFulfilled') }}</span>
+              <InfoTip :text="`${t('dashboard.kpi.goal')}: ${ordersData.goal} (${calculatePercentage(ordersData.fulfilled, ordersData.goal)}%)`" />
             </div>
             <div class="kpi-value">{{ ordersData.fulfilled }}</div>
-            <div class="kpi-goal">{{ t('dashboard.kpi.goal') }}: {{ ordersData.goal }} ({{ calculatePercentage(ordersData.fulfilled, ordersData.goal) }}%)</div>
             <div class="kpi-progress-bar">
               <div class="kpi-progress" :style="{ width: calculatePercentage(ordersData.fulfilled, ordersData.goal) + '%' }"></div>
             </div>
@@ -36,9 +49,9 @@
           <div class="kpi-card">
             <div class="kpi-header">
               <span class="kpi-label">{{ t('dashboard.kpi.orderFillRate') }}</span>
+              <InfoTip :text="`${t('dashboard.kpi.goal')}: 95% (${fillRate - 95 > 0 ? '+' : ''}${(fillRate - 95).toFixed(2)}%)`" />
             </div>
             <div class="kpi-value">{{ fillRate }}%</div>
-            <div class="kpi-goal">{{ t('dashboard.kpi.goal') }}: 95% ({{ fillRate - 95 > 0 ? '+' : '' }}{{ (fillRate - 95).toFixed(2) }}%)</div>
             <div class="kpi-progress-bar">
               <div class="kpi-progress success" :style="{ width: (fillRate / 95 * 100) + '%' }"></div>
             </div>
@@ -47,9 +60,9 @@
           <div class="kpi-card">
             <div class="kpi-header">
               <span class="kpi-label">{{ t(selectedPeriod === 'all' ? 'dashboard.kpi.revenueYTD' : 'dashboard.kpi.revenueMTD') }}</span>
+              <InfoTip :text="`${t('dashboard.kpi.goal')}: ${formatCurrency(revenueGoal, selectedCurrency)} (${summary.total_orders_value > revenueGoal ? '+' : ''}${((summary.total_orders_value / revenueGoal - 1) * 100).toFixed(1)}%)`" />
             </div>
             <div class="kpi-value">{{ formatCurrency(Math.round(summary.total_orders_value), selectedCurrency) }}</div>
-            <div class="kpi-goal">{{ t('dashboard.kpi.goal') }}: {{ formatCurrency(revenueGoal, selectedCurrency) }} ({{ summary.total_orders_value > revenueGoal ? '+' : '' }}{{ ((summary.total_orders_value / revenueGoal - 1) * 100).toFixed(1) }}%)</div>
             <div class="kpi-progress-bar">
               <div class="kpi-progress" :style="{ width: Math.min((summary.total_orders_value / revenueGoal * 100), 100) + '%' }"></div>
             </div>
@@ -58,9 +71,9 @@
           <div class="kpi-card">
             <div class="kpi-header">
               <span class="kpi-label">{{ t('dashboard.kpi.avgProcessingTime') }}</span>
+              <InfoTip :text="`${t('dashboard.kpi.goal')}: 3.0 (-6.67%)`" />
             </div>
             <div class="kpi-value">2.8</div>
-            <div class="kpi-goal">{{ t('dashboard.kpi.goal') }}: 3.0 (-6.67%)</div>
             <div class="kpi-progress-bar">
               <div class="kpi-progress success" style="width: 93.33%"></div>
             </div>
@@ -76,10 +89,7 @@
       <!-- Charts Grid -->
       <div class="charts-grid">
         <!-- Order Health Dashboard -->
-        <div class="card chart-card">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('dashboard.orderHealth.title') }}</h3>
-          </div>
+        <CollapsibleCard id="dashboard.orderHealth" class="chart-card" :title="t('dashboard.orderHealth.title')">
           <div class="chart-content">
             <div class="order-health-container">
               <!-- Left: Donut Chart -->
@@ -88,19 +98,27 @@
                   <circle cx="100" cy="100" r="65" fill="none" stroke="#e2e8f0" stroke-width="25"/>
                   <circle cx="100" cy="100" r="65" fill="none" stroke="#10b981" stroke-width="25"
                     :stroke-dasharray="`${getCircleSegment(statusData.delivered)} ${donutCircumference}`"
-                    stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
+                    stroke-dashoffset="0" transform="rotate(-90 100 100)"
+                    @mouseenter="showTip($event, `${t('status.delivered')}: ${statusData.delivered}`)"
+                    @mousemove="moveTip" @mouseleave="hideTip"/>
                   <circle cx="100" cy="100" r="65" fill="none" stroke="#3b82f6" stroke-width="25"
                     :stroke-dasharray="`${getCircleSegment(statusData.shipped)} ${donutCircumference}`"
                     :stroke-dashoffset="`-${getCircleSegment(statusData.delivered)}`"
-                    transform="rotate(-90 100 100)"/>
+                    transform="rotate(-90 100 100)"
+                    @mouseenter="showTip($event, `${t('status.shipped')}: ${statusData.shipped}`)"
+                    @mousemove="moveTip" @mouseleave="hideTip"/>
                   <circle cx="100" cy="100" r="65" fill="none" stroke="#f59e0b" stroke-width="25"
                     :stroke-dasharray="`${getCircleSegment(statusData.processing)} ${donutCircumference}`"
                     :stroke-dashoffset="`-${getCircleSegment(statusData.delivered) + getCircleSegment(statusData.shipped)}`"
-                    transform="rotate(-90 100 100)"/>
+                    transform="rotate(-90 100 100)"
+                    @mouseenter="showTip($event, `${t('status.processing')}: ${statusData.processing}`)"
+                    @mousemove="moveTip" @mouseleave="hideTip"/>
                   <circle cx="100" cy="100" r="65" fill="none" stroke="#ef4444" stroke-width="25"
                     :stroke-dasharray="`${getCircleSegment(statusData.backordered)} ${donutCircumference}`"
                     :stroke-dashoffset="`-${getCircleSegment(statusData.delivered) + getCircleSegment(statusData.shipped) + getCircleSegment(statusData.processing)}`"
-                    transform="rotate(-90 100 100)"/>
+                    transform="rotate(-90 100 100)"
+                    @mouseenter="showTip($event, `${t('status.backordered')}: ${statusData.backordered}`)"
+                    @mousemove="moveTip" @mouseleave="hideTip"/>
                   <text x="100" y="90" text-anchor="middle" class="donut-center-label">{{ t('dashboard.orderHealth.total') }}</text>
                   <text x="100" y="120" text-anchor="middle" class="donut-center-value">{{ orderHealthMetrics.totalOrders }}</text>
                 </svg>
@@ -123,31 +141,41 @@
                   <div class="health-metric-value">{{ formatCurrency(orderHealthMetrics.avgOrderValue, selectedCurrency) }}</div>
                 </div>
                 <div class="health-metric">
-                  <div class="health-metric-label">{{ t('dashboard.orderHealth.onTimeRate') }}</div>
+                  <div class="health-metric-label">
+                    <Tooltip :text="t('dashboard.tips.onTimeRate')"><span class="has-tip">{{ t('dashboard.orderHealth.onTimeRate') }}</span></Tooltip>
+                  </div>
                   <div class="health-metric-value" :class="{ 'metric-good': orderHealthMetrics.onTimeRate >= 90, 'metric-warning': orderHealthMetrics.onTimeRate < 90 && orderHealthMetrics.onTimeRate >= 75, 'metric-bad': orderHealthMetrics.onTimeRate < 75 }">
                     {{ orderHealthMetrics.onTimeRate.toFixed(1) }}%
                   </div>
                 </div>
                 <div class="health-metric">
-                  <div class="health-metric-label">{{ t('dashboard.orderHealth.avgFulfillmentDays') }}</div>
+                  <div class="health-metric-label">
+                    <Tooltip :text="t('dashboard.tips.avgFulfillmentDays')"><span class="has-tip">{{ t('dashboard.orderHealth.avgFulfillmentDays') }}</span></Tooltip>
+                  </div>
                   <div class="health-metric-value">{{ orderHealthMetrics.avgFulfillmentDays.toFixed(1) }}</div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </CollapsibleCard>
 
         <!-- Inventory by Category -->
-        <div class="card chart-card">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('dashboard.inventoryValue.title') }}</h3>
-          </div>
+        <CollapsibleCard id="dashboard.inventoryValue" class="chart-card" :title="t('dashboard.inventoryValue.title')" :default-open="false">
+          <template v-if="topCategory" #summary>
+            {{ translateCategory(topCategory.name) }}: {{ formatCurrency(Math.round(topCategory.value), selectedCurrency) }}
+          </template>
           <div class="chart-content">
             <div class="horizontal-bar-chart" v-if="categoryData.length > 0">
               <div v-for="cat in categoryData" :key="cat.name" class="h-bar-item">
                 <div class="h-bar-label">{{ translateCategory(cat.name) }}</div>
                 <div class="h-bar-container">
-                  <div class="h-bar" :style="{ width: (cat.value / maxCategoryValue * 100) + '%', background: cat.color }">
+                  <div
+                    class="h-bar"
+                    :style="{ width: (cat.value / maxCategoryValue * 100) + '%', background: cat.color }"
+                    @mouseenter="showTip($event, `${translateCategory(cat.name)}: ${formatCurrency(Math.round(cat.value), selectedCurrency)}`)"
+                    @mousemove="moveTip"
+                    @mouseleave="hideTip"
+                  >
                     <span class="h-bar-value">{{ selectedCurrency === 'JPY' ? formatCurrency(cat.value, selectedCurrency) : `$${(cat.value / 1000).toFixed(1)}K` }}</span>
                   </div>
                 </div>
@@ -155,13 +183,18 @@
             </div>
             <div v-else class="no-data">{{ t('dashboard.inventoryShortages.noData') }}</div>
           </div>
-        </div>
+        </CollapsibleCard>
 
         <!-- Inventory Shortages -->
-        <div class="card chart-card full-width">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('dashboard.inventoryShortages.title') }} ({{ backlogItems.length }})</h3>
-          </div>
+        <CollapsibleCard
+          id="dashboard.inventoryShortages"
+          class="chart-card full-width"
+          :title="`${t('dashboard.inventoryShortages.title')} (${backlogItems.length})`"
+          :default-open="false"
+        >
+          <template v-if="backlogItems.length > 0" #summary>
+            {{ t('dashboard.inventoryShortages.summary', { count: backlogItems.length, units: totalUnitsShort }) }}
+          </template>
           <div v-if="backlogItems.length === 0" class="no-backlog">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="success-icon">
               <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
@@ -173,106 +206,138 @@
               <thead>
                 <tr>
                   <th>{{ t('dashboard.inventoryShortages.orderId') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.sku') }}</th>
+                  <th><Tooltip :text="t('dashboard.tips.sku')"><span class="has-tip">{{ t('dashboard.inventoryShortages.sku') }}</span></Tooltip></th>
                   <th>{{ t('dashboard.inventoryShortages.itemName') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.quantityNeeded') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.quantityAvailable') }}</th>
                   <th>{{ t('dashboard.inventoryShortages.shortage') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.daysDelayed') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.priority') }}</th>
                   <th>{{ t('dashboard.inventoryShortages.actions') }}</th>
+                  <th><span class="visually-hidden">{{ t('common.details') }}</span></th>
                 </tr>
               </thead>
               <tbody>
-                <tr
-                  v-for="item in backlogItems"
-                  :key="item.id"
-                >
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;"><strong>{{ item.order_id }}</strong></td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;"><strong>{{ item.item_sku }}</strong></td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ translateProductName(item.item_name) }}</td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ item.quantity_needed }}</td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ item.quantity_available }}</td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">
-                    <span class="badge danger">
-                      {{ Math.abs(item.quantity_needed - item.quantity_available) }} {{ t('dashboard.inventoryShortages.unitsShort') }}
-                    </span>
-                  </td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">
-                    <span :style="{ color: item.days_delayed > 7 ? '#ef4444' : '#f59e0b', fontWeight: 600 }">
-                      {{ item.days_delayed }} {{ t('dashboard.inventoryShortages.days') }}
-                    </span>
-                  </td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">
-                    <span :class="['badge', item.priority]">
-                      {{ translatePriority(item.priority) }}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      v-if="!item.has_purchase_order"
-                      @click.stop="openPOModal(item)"
-                      class="po-button create"
-                    >
-                      {{ t('dashboard.inventoryShortages.createPO') }}
-                    </button>
-                    <button
-                      v-else
-                      @click.stop="viewPO(item)"
-                      class="po-button view"
-                    >
-                      {{ t('dashboard.inventoryShortages.viewPO') }}
-                    </button>
-                  </td>
-                </tr>
+                <template v-for="item in backlogItems" :key="item.id">
+                  <tr class="clickable-row" @click="showBacklogDetail(item)">
+                    <td><strong>{{ item.order_id }}</strong></td>
+                    <td><strong>{{ item.item_sku }}</strong></td>
+                    <td><TruncatedText :text="translateProductName(item.item_name)" max-width="240px" /></td>
+                    <td>
+                      <span class="badge danger">
+                        {{ Math.abs(item.quantity_needed - item.quantity_available) }} {{ t('dashboard.inventoryShortages.unitsShort') }}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        v-if="!item.has_purchase_order"
+                        @click.stop="openPOModal(item)"
+                        class="po-button create"
+                      >
+                        {{ t('dashboard.inventoryShortages.createPO') }}
+                      </button>
+                      <button
+                        v-else
+                        @click.stop="viewPO(item)"
+                        class="po-button view"
+                      >
+                        {{ t('dashboard.inventoryShortages.viewPO') }}
+                      </button>
+                    </td>
+                    <td class="col-toggle">
+                      <ExpandToggle :expanded="backlogRows.isExpanded(item.id)" @toggle="backlogRows.toggle(item.id)" />
+                    </td>
+                  </tr>
+                  <tr v-if="backlogRows.isExpanded(item.id)" class="row-detail">
+                    <td colspan="6">
+                      <dl class="detail-grid">
+                        <div>
+                          <dt>{{ t('dashboard.inventoryShortages.quantityNeeded') }}</dt>
+                          <dd>{{ item.quantity_needed }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ t('dashboard.inventoryShortages.quantityAvailable') }}</dt>
+                          <dd>{{ item.quantity_available }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ t('dashboard.inventoryShortages.daysDelayed') }}</dt>
+                          <dd>
+                            <span :style="{ color: item.days_delayed > 7 ? '#ef4444' : '#f59e0b', fontWeight: 600 }">
+                              {{ item.days_delayed }} {{ t('dashboard.inventoryShortages.days') }}
+                            </span>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{{ t('dashboard.inventoryShortages.priority') }}</dt>
+                          <dd>
+                            <span :class="['badge', item.priority]">
+                              {{ translatePriority(item.priority) }}
+                            </span>
+                          </dd>
+                        </div>
+                      </dl>
+                    </td>
+                  </tr>
+                </template>
               </tbody>
             </table>
           </div>
-        </div>
+        </CollapsibleCard>
 
         <!-- Top Products Table -->
-        <div class="card chart-card full-width">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('dashboard.topProducts.title') }}</h3>
-          </div>
+        <CollapsibleCard id="dashboard.topProducts" class="chart-card full-width" :title="t('dashboard.topProducts.title')" :default-open="false">
+          <template v-if="topProducts.length > 0" #summary>
+            {{ t('dashboard.topProducts.summary', { count: topProducts.length, name: translateProductName(topProducts[0].name) }) }}
+          </template>
           <div class="table-container">
             <table>
               <thead>
                 <tr>
                   <th>{{ t('dashboard.topProducts.product') }}</th>
-                  <th>{{ t('dashboard.topProducts.sku') }}</th>
-                  <th>{{ t('dashboard.topProducts.category') }}</th>
-                  <th>{{ t('dashboard.topProducts.unitsOrdered') }}</th>
+                  <th><Tooltip :text="t('dashboard.tips.sku')"><span class="has-tip">{{ t('dashboard.topProducts.sku') }}</span></Tooltip></th>
                   <th>{{ t('dashboard.topProducts.revenue') }}</th>
-                  <th>{{ t('dashboard.topProducts.firstOrder') }}</th>
                   <th>{{ t('dashboard.topProducts.stockStatus') }}</th>
+                  <th><span class="visually-hidden">{{ t('common.details') }}</span></th>
                 </tr>
               </thead>
               <tbody>
-                <tr
-                  v-for="item in topProducts"
-                  :key="item.sku"
-                  class="clickable-row"
-                  @click="showProductDetail(item)"
-                >
-                  <td><strong>{{ translateProductName(item.name) }}</strong></td>
-                  <td>{{ item.sku }}</td>
-                  <td>{{ translateCategory(item.category) }}</td>
-                  <td>{{ item.unitsOrdered }}</td>
-                  <td><strong>{{ formatCurrency(item.revenue, selectedCurrency) }}</strong></td>
-                  <td>{{ formatDate(item.firstOrderDate) }}</td>
-                  <td>
-                    <span :class="['badge', getStockBadge(item.stockLevel)]">
-                      {{ translateStockLevel(item.stockLevel) }}
-                    </span>
-                  </td>
-                </tr>
+                <template v-for="item in topProducts" :key="item.sku">
+                  <tr class="clickable-row" @click="showProductDetail(item)">
+                    <td><strong><TruncatedText :text="translateProductName(item.name)" max-width="260px" /></strong></td>
+                    <td>{{ item.sku }}</td>
+                    <td><strong>{{ formatCurrency(item.revenue, selectedCurrency) }}</strong></td>
+                    <td>
+                      <span :class="['badge', getStockBadge(item.stockLevel)]">
+                        {{ translateStockLevel(item.stockLevel) }}
+                      </span>
+                    </td>
+                    <td class="col-toggle">
+                      <ExpandToggle :expanded="productRows.isExpanded(item.sku)" @toggle="productRows.toggle(item.sku)" />
+                    </td>
+                  </tr>
+                  <tr v-if="productRows.isExpanded(item.sku)" class="row-detail">
+                    <td colspan="5">
+                      <dl class="detail-grid">
+                        <div>
+                          <dt>{{ t('dashboard.topProducts.category') }}</dt>
+                          <dd>{{ translateCategory(item.category) }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ t('dashboard.topProducts.unitsOrdered') }}</dt>
+                          <dd>{{ item.unitsOrdered }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ t('dashboard.topProducts.firstOrder') }}</dt>
+                          <dd>{{ formatDate(item.firstOrderDate) }}</dd>
+                        </div>
+                      </dl>
+                    </td>
+                  </tr>
+                </template>
               </tbody>
             </table>
           </div>
-        </div>
+        </CollapsibleCard>
       </div>
     </div>
+
+    <FloatingTip :visible="tip.visible" :x="tip.x" :y="tip.y">{{ tip.text }}</FloatingTip>
 
     <ProductDetailModal
       :is-open="showProductModal"
@@ -305,6 +370,13 @@ import { formatCurrency } from '../utils/currency'
 import ProductDetailModal from '../components/ProductDetailModal.vue'
 import BacklogDetailModal from '../components/BacklogDetailModal.vue'
 import PurchaseOrderModal from '../components/PurchaseOrderModal.vue'
+import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
+import Tooltip from '../components/ui/Tooltip.vue'
+import InfoTip from '../components/ui/InfoTip.vue'
+import TruncatedText from '../components/ui/TruncatedText.vue'
+import FloatingTip from '../components/ui/FloatingTip.vue'
+import ExpandToggle from '../components/ui/ExpandToggle.vue'
+import { usePersistentToggle, useExpandableRows } from '../composables/useDisclosure'
 
 export default {
   name: 'Dashboard',
@@ -312,6 +384,12 @@ export default {
     ProductDetailModal,
     BacklogDetailModal,
     PurchaseOrderModal,
+    CollapsibleCard,
+    Tooltip,
+    InfoTip,
+    TruncatedText,
+    FloatingTip,
+    ExpandToggle,
   },
   setup() {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
@@ -447,6 +525,11 @@ export default {
       return Object.values(categoryMap)
     })
 
+    const topCategory = computed(() => {
+      if (categoryData.value.length === 0) return null
+      return categoryData.value.reduce((best, c) => (c.value > best.value ? c : best))
+    })
+
     const maxCategoryValue = computed(() => {
       if (categoryData.value.length === 0) return 1
       return Math.max(...categoryData.value.map(c => c.value))
@@ -550,6 +633,26 @@ export default {
     })
 
     const backlogItems = ref([])
+
+    const totalUnitsShort = computed(() =>
+      backlogItems.value.reduce((sum, i) => sum + Math.abs(i.quantity_needed - i.quantity_available), 0)
+    )
+
+    const { isOpen: kpiOpen, toggle: toggleKpi } = usePersistentToggle('dashboard.kpi', true)
+    const backlogRows = useExpandableRows()
+    const productRows = useExpandableRows()
+
+    const tip = ref({ visible: false, x: 0, y: 0, text: '' })
+    const showTip = (event, text) => {
+      tip.value = { visible: true, x: event.clientX, y: event.clientY, text }
+    }
+    const moveTip = (event) => {
+      if (!tip.value.visible) return
+      tip.value = { ...tip.value, x: event.clientX, y: event.clientY }
+    }
+    const hideTip = () => {
+      tip.value = { ...tip.value, visible: false }
+    }
 
     const loadData = async () => {
       try {
@@ -687,6 +790,16 @@ export default {
       orderTrendData,
       maxOrderCount,
       topProducts,
+      topCategory,
+      totalUnitsShort,
+      kpiOpen,
+      toggleKpi,
+      backlogRows,
+      productRows,
+      tip,
+      showTip,
+      moveTip,
+      hideTip,
       backlogItems,
       calculatePercentage,
       donutCircumference,
@@ -762,7 +875,44 @@ export default {
 }
 
 .kpi-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin-bottom: var(--space-3);
+}
+
+.kpi-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+
+.kpi-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.kpi-chevron {
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.kpi-chevron.open {
+  transform: rotate(90deg);
+}
+
+.col-toggle {
+  width: 44px;
+  text-align: right;
 }
 
 .kpi-label {
@@ -777,14 +927,8 @@ export default {
   font-size: 2rem;
   font-weight: 700;
   color: var(--text);
-  margin-bottom: var(--space-2);
-  letter-spacing: -0.025em;
-}
-
-.kpi-goal {
-  font-size: 0.813rem;
-  color: var(--text-muted);
   margin-bottom: var(--space-3);
+  letter-spacing: -0.025em;
 }
 
 .kpi-progress-bar {

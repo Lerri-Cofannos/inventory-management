@@ -5,11 +5,13 @@
         <div class="modal-container" @click.stop>
           <div class="modal-header">
             <h3 class="modal-title">{{ t('backlogDetail.title') }}</h3>
-            <button class="close-button" :aria-label="t('common.close')" @click="close">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </button>
+            <Tooltip :text="t('common.close')">
+              <button class="close-button" :aria-label="t('common.close')" @click="close">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </Tooltip>
           </div>
 
           <div class="modal-body">
@@ -21,8 +23,8 @@
                 </svg>
               </div>
               <div class="shortage-title-section">
-                <h4 class="item-name">{{ translateProductName(backlogItem.item_name) }}</h4>
-                <div class="item-sku">{{ t('backlogDetail.sku') }}: {{ backlogItem.item_sku }}</div>
+                <h4 class="item-name"><TruncatedText :text="translateProductName(backlogItem.item_name)" max-width="320px" /></h4>
+                <div class="item-sku"><Tooltip :text="t('backlogDetail.skuTip')"><span class="has-tip">{{ t('backlogDetail.sku') }}</span></Tooltip>: {{ backlogItem.item_sku }}</div>
               </div>
               <span class="priority-badge" :class="backlogItem.priority">
                 {{ t('backlogDetail.priorityLabel', { priority: translatePriority(backlogItem.priority) }) }}
@@ -47,7 +49,7 @@
               </div>
 
               <div class="info-item">
-                <div class="info-label">{{ t('backlogDetail.itemSku') }}</div>
+                <div class="info-label"><Tooltip :text="t('backlogDetail.skuTip')"><span class="has-tip">{{ t('backlogDetail.itemSku') }}</span></Tooltip></div>
                 <div class="info-value sku">{{ backlogItem.item_sku }}</div>
               </div>
 
@@ -89,6 +91,8 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from '../composables/useI18n'
+import Tooltip from './ui/Tooltip.vue'
+import TruncatedText from './ui/TruncatedText.vue'
 
 const { t, translateProductName } = useI18n()
 

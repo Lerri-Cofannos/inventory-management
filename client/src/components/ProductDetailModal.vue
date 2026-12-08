@@ -5,11 +5,13 @@
         <div class="modal-container" @click.stop>
           <div class="modal-header">
             <h3 class="modal-title">{{ t('productDetail.title') }}</h3>
-            <button class="close-button" :aria-label="t('common.close')" @click="close">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </button>
+            <Tooltip :text="t('common.close')">
+              <button class="close-button" :aria-label="t('common.close')" @click="close">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </Tooltip>
           </div>
 
           <div class="modal-body">
@@ -21,8 +23,8 @@
                 </svg>
               </div>
               <div class="product-title-section">
-                <h4 class="product-name">{{ translateProductName(product.name) }}</h4>
-                <div class="product-sku">{{ t('productDetail.sku') }}: {{ product.sku }}</div>
+                <h4 class="product-name"><TruncatedText :text="translateProductName(product.name)" max-width="320px" /></h4>
+                <div class="product-sku"><Tooltip :text="t('productDetail.skuTip')"><span class="has-tip">{{ t('productDetail.sku') }}</span></Tooltip>: {{ product.sku }}</div>
               </div>
               <span class="stock-badge" :class="getStockBadgeClass(product.stockLevel)">
                 {{ translateStockLevel(product.stockLevel) }}
@@ -56,7 +58,7 @@
               </div>
 
               <div class="info-item">
-                <div class="info-label">{{ t('productDetail.reorderPoint') }}</div>
+                <div class="info-label"><Tooltip :text="t('productDetail.reorderPointTip')"><span class="has-tip">{{ t('productDetail.reorderPoint') }}</span></Tooltip></div>
                 <div class="info-value">{{ formatUnits(product.reorderPoint) }}</div>
               </div>
 
@@ -87,6 +89,8 @@
 
 <script setup>
 import { useI18n } from '../composables/useI18n'
+import Tooltip from './ui/Tooltip.vue'
+import TruncatedText from './ui/TruncatedText.vue'
 import { formatCurrency } from '../utils/currency'
 
 const { t, currentLocale, currentCurrency, translateProductName, translateWarehouse } = useI18n()
