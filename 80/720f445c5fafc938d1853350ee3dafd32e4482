@@ -1,0 +1,253 @@
+tests/integration/conftest.py
+  s_0e9096c6354251::t_263c769c1c3b4e 1-7,10-34,36-38,40-88
+  s_34b9e5199f626a::t_524c2ac40a57fb 8-9,35,39
+server/pure/reports.py
+  s_0e9096c6354251::t_a666545a770c17 12-20,22-26,32-33,38-41,45-47,49-55,57-64,69-70,75-78,81
+  s_34b9e5199f626a::t_6ac575ec7dadbe 1-11,21,27-31,34-37,42-44,48,56,65-68,71-74,79-80
+client/src/components/InventoryDetailModal.vue
+  s_0e9096c6354251::t_6dc7ae2b144bc3 111
+  s_0e9096c6354251::t_7390118d97a649 112-113,131,133,141,148,154,156,162
+client/src/components/CostDetailModal.vue
+  s_34b9e5199f626a::t_817d0affc3da1a 104,122,125,132-133
+  s_0e9096c6354251::t_6dc7ae2b144bc3 103
+client/src/views/Restocking.vue
+  s_fef0b077181323::t_0752156b61778d 64,76,108,126-127,141-143,165-166
+  s_0e9096c6354251::t_6dc7ae2b144bc3 117-120,147,149,152,157-158,183,185
+  s_0e9096c6354251::t_e06056b0f2bfec 153,167,170,173,178
+client/src/views/Orders.vue
+  s_34b9e5199f626a::t_817d0affc3da1a 172-180
+  s_fef0b077181323::t_ebe806d3f96594 32-33,45,83,89,103,115,147,164-165,184,208-218,224-225,234-239,251-252,268-269,271-272
+  s_0e9096c6354251::t_6dc7ae2b144bc3 166-170,197,243,246
+  s_34b9e5199f626a::t_1bff5000a9d8a0 171
+client/src/pure/disclosure.js
+  s_0e9096c6354251::t_57be5c9615b025 1-3,6-10,13-14
+  s_0e9096c6354251::t_ac927cc06222e4 4-5,11-12
+server/pure/filters.py
+  s_0e9096c6354251::t_a666545a770c17 1-2,7-9,11,13-14,16-18,20-21,23-26,29-31,34,39,42-45,48-50,52
+  s_a90b6df48ca382::t_17009fc735f6d9 36-38,51
+  s_a90b6df48ca382::t_6c054b6e338d18 3-6,10,12,15,19,22,27-28,32-33,35,40-41,46-47
+client/src/pure/spending.js
+  s_0e9096c6354251::t_1e5ef58abbe4c7 1-14,16-20,22-25,27-33,35-69,71-78,80-95,97-98,100-103,105-108,110-113,115-118,121-124
+  s_34b9e5199f626a::t_817d0affc3da1a 96
+  s_34b9e5199f626a::t_7d32d8e5b32870 15,21,26,34,70,79,99,104,109,114,119-120
+client/src/views/Categories.vue
+  s_0e9096c6354251::t_6dc7ae2b144bc3 174-185,201,203,214-215,224,234
+server/pure/pagination.py
+  s_a90b6df48ca382::t_17009fc735f6d9 2,4,6,16
+  s_0e9096c6354251::t_a666545a770c17 1,3,5,7-15,17-20
+server/pure/dashboard.py
+  s_0e9096c6354251::t_a666545a770c17 1-5,9-17
+  s_a90b6df48ca382::t_17009fc735f6d9 6-8
+client/src/views/Backlog.vue
+  s_fef0b077181323::t_275c312a5b2535 36,52,100,116-117,123,130-132,140-141,160-161
+  s_0e9096c6354251::t_6dc7ae2b144bc3 118-119,134,150
+client/src/components/TasksModal.vue
+  s_34b9e5199f626a::t_817d0affc3da1a 130-132,188-190,194,196,198,207
+  s_0e9096c6354251::t_d0369e9abfe842 183,187
+server/mock_data.py
+  s_fef0b077181323::t_ef3f0c148727b6 16
+  s_a90b6df48ca382::t_17009fc735f6d9 3-4,9-10,13-14,18-19
+  s_34b9e5199f626a::t_5059b49dbcae9f 23-26,29-32,35,38,41
+client/src/components/ui/Tooltip.vue
+  s_0e9096c6354251::t_d0369e9abfe842 26,33-34,42,46,63,77
+client/src/composables/usePagination.js
+  s_0e9096c6354251::t_d0369e9abfe842 25,45,52,65,75
+  s_0e9096c6354251::t_d59230539604b8 2,4,27-31,33-35,39-41,100-104
+  s_fef0b077181323::t_52218ecb6e3484 1,3,5-24,26,32,36-38,42,44,46-51,53-64,66-74,76-99,105-134
+  s_34b9e5199f626a::t_91300c7b16cc6c 43
+client/src/views/Demand.vue
+  s_34b9e5199f626a::t_817d0affc3da1a 116-119
+  s_fef0b077181323::t_275c312a5b2535 14,27,61,67,100,110-111,123,139-145,150-151,176-177
+  s_0e9096c6354251::t_6dc7ae2b144bc3 112-114,136,160
+  s_34b9e5199f626a::t_fcc12b7cc72f03 115
+server/main.py
+  s_0e9096c6354251::t_c41a223b02d12a 4,18-21,29-31,36-37,39,41,43-46,48,50,134,137-140,142,145,152,157-160,162,165,167,172,222-224,231-233,235-241,243-246,263-269,277,287,289-290,294,300-306,308,311,313-320,325,329-330,336,345,363,366,377
+  s_0e9096c6354251::t_df693ddd307f0b 186-188
+  s_34b9e5199f626a::t_a7553031ef3842 2,17,22-28,291
+  s_34b9e5199f626a::t_5c249754c6bf9e 1,3,6-16,42,51,79,84-86,108,119,127,131,136,147,154-156,173,175,177-178,180,184-185,194-196,199,204,209,213-216,218,220,225-228,230,288,292-293,295,297-299,340,346,348,351,354-358,370,379,381-387,392,394,396-399,404-410,420,431,439-455,458-459
+client/src/pure/query.js
+  s_0e9096c6354251::t_d0369e9abfe842 4,6,13,22
+  s_0e9096c6354251::t_57be5c9615b025 1-3,5,7-12,14-21,23-26
+client/src/pure/labels.js
+  s_0e9096c6354251::t_1dede67934b8a5 1-25,27-49,52-55,57,63-85,88-91,95-101
+  s_34b9e5199f626a::t_ff239509c4c17f 58-62
+  s_0e9096c6354251::t_152d5d121dc410 26,50-51,56,86-87,92-94
+server/pure/insights.py
+  s_a90b6df48ca382::t_17009fc735f6d9 4-98
+  s_a90b6df48ca382::t_f19dfb1d01a086 1-3,99-100
+server/pure/purchasing.py
+  s_a90b6df48ca382::t_17009fc735f6d9 1-65
+  s_a90b6df48ca382::t_2e7d1e09de729f 66
+tests/integration/test_purchase_orders.py
+  s_34b9e5199f626a::t_1cefe95c4e8356 51-66
+client/src/views/Spending.vue
+  s_0e9096c6354251::t_f4cd47a3e85c0d 240,450-451
+  s_0e9096c6354251::t_d0369e9abfe842 435
+  s_0e9096c6354251::t_6dc7ae2b144bc3 229
+  s_0e9096c6354251::t_f3a71489cab3fe 230-239,241-248,294,302,307,312,317,322,332,337,342,346,394,402,405,407,409,411,413,444-445
+  s_fef0b077181323::t_e67bc417822e38 130-131,143,147,161,225,251-252,263,349-355,369-370,463-464
+client/src/pure/charts.js
+  s_0e9096c6354251::t_d0369e9abfe842 2,13,18,57
+  s_0e9096c6354251::t_1dede67934b8a5 1,3-12,14-17,19-56,58-59
+client/src/views/Reports.vue
+  s_0e9096c6354251::t_d0369e9abfe842 203,207,229,299
+  s_0e9096c6354251::t_f4cd47a3e85c0d 143-157,186,224,235,240,245,258,261,264,266,268,270,272,274,298
+  s_fef0b077181323::t_44f71c5ac0c469 18,30,44,76,88,93-94,99-100,108,162-163,167,179-185,187,195-196,199-201,313-317
+  s_0e9096c6354251::t_6dc7ae2b144bc3 142
+client/src/composables/useFilters.js
+  s_0e9096c6354251::t_d59230539604b8 2,10-16,25
+  s_34b9e5199f626a::t_91300c7b16cc6c 17-21
+client/src/pure/dates.js
+  s_34b9e5199f626a::t_ff239509c4c17f 4,17
+  s_0e9096c6354251::t_d0369e9abfe842 1-3,5-16,18-93
+client/src/api.js
+  s_fef0b077181323::t_8c9442bd4b77fb 7,18-19,23,34,45-46,50-51,76-77,81,87,93-94,118-119,123-124
+  s_0e9096c6354251::t_d59230539604b8 2,8-9,24-25,35-36,56-57,82-83,88-89
+client/src/pure/forms.js
+  s_0e9096c6354251::t_235c156ec884cc 1-36,38-44
+  s_0e9096c6354251::t_d0369e9abfe842 37
+client/src/pure/filters.js
+  s_0e9096c6354251::t_57be5c9615b025 1-14
+client/src/composables/useI18n.js
+  s_0e9096c6354251::t_1b40c9eb00dad9 4-10,23
+  s_34b9e5199f626a::t_91300c7b16cc6c 26,28-31,33,35,37,39-41,43-45,47-49,51,53,57
+client/src/pure/pagination.js
+  s_0e9096c6354251::t_57be5c9615b025 1-24
+client/src/components/ui/Pagination.vue
+  s_34b9e5199f626a::t_817d0affc3da1a 18
+  s_fef0b077181323::t_52218ecb6e3484 1-17,19-163
+client/src/views/Inventory.vue
+  s_0e9096c6354251::t_6dc7ae2b144bc3 118-120,167,186,223,230
+  s_fef0b077181323::t_2bd0214a5f6f38 13-14,39,95,101,127-128,141-142,163,165,170-177,179-184,196-200,209-215,253
+  s_34b9e5199f626a::t_817d0affc3da1a 131-132
+  s_0e9096c6354251::t_d0369e9abfe842 166
+  s_34b9e5199f626a::t_6d7c43e8882a10 168
+client/src/components/ProfileMenu.vue
+  s_34b9e5199f626a::t_91300c7b16cc6c 73-75,91,232-243
+  s_34b9e5199f626a::t_d1626f4e237adb 244-245
+server/pure/validation.py
+  s_a90b6df48ca382::t_17009fc735f6d9 1-6
+  s_a90b6df48ca382::t_c53885d12e01c0 7-9
+client/src/views/Dashboard.vue
+  s_0e9096c6354251::t_6dc7ae2b144bc3 371
+  s_0e9096c6354251::t_d0369e9abfe842 372-389,451,453,455,457,459,461,463,465,467,469-473,481,495,527,531,537,540,542,544,546,599,601
+  s_fef0b077181323::t_d1631c523a51bb 475-477
+  s_fef0b077181323::t_42fde09ef2c7cc 204,217,281,301,337,399-400,420,485-487,512-513,575-577,614-617
+  s_34b9e5199f626a::t_817d0affc3da1a 403-407,508
+  s_34b9e5199f626a::t_33b619542b9f20 517
+  s_34b9e5199f626a::t_94c0ba2f0ccae0 578
+client/src/pure/inventory.js
+  s_34b9e5199f626a::t_817d0affc3da1a 10
+  s_0e9096c6354251::t_1dede67934b8a5 1-4,7-9,11-25,27-36,38-53,55-59
+  s_34b9e5199f626a::t_4ed5389ea22bcc 5-6,26,37,54
+client/src/pure/i18n.js
+  s_0e9096c6354251::t_57be5c9615b025 1-5,7-45,47-56,59-63
+  s_34b9e5199f626a::t_ff239509c4c17f 6
+  s_0e9096c6354251::t_b511dfe8e4223f 46,57-58
+client/src/App.vue
+  s_34b9e5199f626a::t_817d0affc3da1a 177,195
+  s_fef0b077181323::t_8c9442bd4b77fb 581-585
+client/src/composables/useAuth.js
+  s_0e9096c6354251::t_1b40c9eb00dad9 3,53
+  s_34b9e5199f626a::t_91300c7b16cc6c 58-60,62-69,71-73,75-77,79-82,84,86-88,90,94
+client/src/components/PurchaseOrderModal.vue
+  s_0e9096c6354251::t_6dc7ae2b144bc3 163
+  s_0e9096c6354251::t_d0369e9abfe842 232,234
+  s_0e9096c6354251::t_b2486f23380f8e 164-167,207,209,219-220,222,224,236,260,265,268,277
+client/src/composables/useDisclosure.js
+  s_0e9096c6354251::t_d59230539604b8 2,7,32
+  s_34b9e5199f626a::t_91300c7b16cc6c 8,18
+client/src/components/ui/CollapsibleCard.vue
+  s_0e9096c6354251::t_d0369e9abfe842 18
+  s_34b9e5199f626a::t_ff239509c4c17f 15
+tests/integration/test_tasks.py
+  s_34b9e5199f626a::t_1cefe95c4e8356 1-44
+tests/pytest.ini
+  s_0e9096c6354251::t_bca7583f1806b3 4
+  s_0e9096c6354251::t_70f7b6797a78fd 12
+  s_34b9e5199f626a::t_524c2ac40a57fb 2-3
+client/src/locales/ja.js
+  s_34b9e5199f626a::t_91300c7b16cc6c 573-574
+  s_fef0b077181323::t_52218ecb6e3484 622-630
+client/src/locales/en.js
+  s_fef0b077181323::t_52218ecb6e3484 622-630
+  s_34b9e5199f626a::t_91300c7b16cc6c 573-574
+server/pure/errors.py
+  s_0e9096c6354251::t_a666545a770c17 1,3-5
+  s_a90b6df48ca382::t_17009fc735f6d9 2
+client/src/pure/auth.js
+  s_0e9096c6354251::t_57be5c9615b025 1-27
+tests/integration/test_misc_endpoints.py
+  s_34b9e5199f626a::t_1cefe95c4e8356 55-192
+client/src/pure/orders.js
+  s_0e9096c6354251::t_1e5ef58abbe4c7 1-6,8-16,18-77,79-82,84-107,109-116,118-121,123-145,147-159,161-164
+  s_34b9e5199f626a::t_817d0affc3da1a 7
+  s_34b9e5199f626a::t_33b619542b9f20 146
+  s_0e9096c6354251::t_d0369e9abfe842 17,78,83,108,117,122,160
+server/pure/restocking.py
+  s_0e9096c6354251::t_6cd81703a10701 1-5,8-9,12-13,15-17,19,27-29,40-42,45-47,49-52,54-56,64-65,69-70,72-73,75-76,78,80-82,91,93-94,96,105
+  s_a90b6df48ca382::t_17009fc735f6d9 7,30-32,34-39,58-63,66-68,83-90
+  s_a90b6df48ca382::t_49a8bfec0acb47 6,10-11,14,18,20-26,33,43-44,48,53,57,71,74,77,79,92,95,97-104
+client/src/pure/reports.js
+  s_0e9096c6354251::t_1e5ef58abbe4c7 1-8,10-20,22-26,28-31,33,35-39,41-45,47-56,60-66,68-72,75-79,81-88
+  s_34b9e5199f626a::t_ff239509c4c17f 27,32
+  s_0e9096c6354251::t_1df0f85019b984 9,21,34,40,46,57-59,67,73-74,80
+tests/integration/test_pagination.py
+  s_fef0b077181323::t_d93bfb24f5a5da 1-221
+client/src/pure/demand.js
+  s_0e9096c6354251::t_1dede67934b8a5 1-2,4-8,10-13,17-18
+  s_0e9096c6354251::t_4606c92b9b7b4a 3,9,14-16
+client/src/components/ProductDetailModal.vue
+  s_34b9e5199f626a::t_817d0affc3da1a 95-96,117-118,121,126-127,131,141,145
+  s_0e9096c6354251::t_6dc7ae2b144bc3 94
+client/src/components/BacklogDetailModal.vue
+  s_0e9096c6354251::t_049f6f8da07564 96-97,101,116
+client/src/components/ProfileDetailsModal.vue
+  s_0e9096c6354251::t_b844f8b840b707 74,92-93
+client/src/components/ui/FloatingTip.vue
+  s_0e9096c6354251::t_902004f8b131c7 16,23,25
+client/src/components/ui/TruncatedText.vue
+  s_0e9096c6354251::t_9de4a081d1441a 15
+server/pure/tasks.py
+  s_34b9e5199f626a::t_dd312a9b50e116 1-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "80720f445c5fafc938d1853350ee3dafd32e4482",
+  "prompts": {},
+  "sessions": {
+    "s_0e9096c6354251": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "12db8bae-55ac-4962-bb27-6c8775e85570",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    },
+    "s_34b9e5199f626a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "56853f26-ac9b-42e8-966e-d72af1f8c923",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    },
+    "s_a90b6df48ca382": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eaf314ad-f779-4974-b1a3-c4063f58ff3d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    },
+    "s_fef0b077181323": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e3d7202e-4e10-4102-8671-5742f3d0d530",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
