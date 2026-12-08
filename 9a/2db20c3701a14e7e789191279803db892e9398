@@ -1,0 +1,19 @@
+CONTRIBUTING.md
+  s_e038a12dd6d9dd::t_bd944b54624ff3 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9a2db20c3701a14e7e789191279803db892e9398",
+  "prompts": {},
+  "sessions": {
+    "s_e038a12dd6d9dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "829b2964-a64b-4195-8cad-33de04313751",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
