@@ -165,58 +165,76 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
 
 <style scoped>
 .budget-card {
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
+  padding: var(--space-6);
+  margin-bottom: var(--space-6);
 }
 
 .budget-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
 }
 
 .budget-label {
-  font-size: 0.875rem;
+  font-size: 14px;
   font-weight: 600;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .budget-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #0f172a;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text);
 }
 
 .budget-slider {
   width: 100%;
+  accent-color: var(--accent);
 }
 
 .budget-scale {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
-  color: #64748b;
-  margin-top: 0.25rem;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: var(--space-1);
 }
 
 .confirmation {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  margin-bottom: 1.5rem;
+  background: color-mix(in srgb, var(--success) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--success) 30%, var(--surface));
+  color: var(--success);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-6);
+  font-size: 14px;
 }
 
 .confirmation a {
-  margin-left: 0.5rem;
-  color: #2563eb;
+  margin-left: var(--space-2);
+  color: var(--accent);
   font-weight: 500;
 }
 
-.restocking .error {
-  margin-bottom: 1.5rem;
+.loading,
+.error {
+  font-size: 14px;
+}
+
+.loading {
+  text-align: center;
+  padding: var(--space-8);
+  color: var(--text-muted);
+}
+
+.error {
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--surface));
+  color: var(--danger);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  margin: 0 0 var(--space-6);
 }
 
 .num {
@@ -224,22 +242,24 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
 }
 
 .place-order-btn {
-  background: #0f172a;
-  color: white;
+  background: var(--text);
+  color: var(--surface);
   border: none;
-  border-radius: 6px;
-  padding: 0.5rem 1.25rem;
-  font-size: 0.875rem;
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-4);
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  transition: background 0.15s ease;
 }
 
 .place-order-btn:hover:not(:disabled) {
-  background: #1e293b;
+  background: var(--sidebar-active);
 }
 
 .place-order-btn:disabled {
-  background: #cbd5e1;
+  background: var(--border);
+  color: var(--text-muted);
   cursor: not-allowed;
 }
 </style>
