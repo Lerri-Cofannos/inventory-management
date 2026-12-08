@@ -1,0 +1,40 @@
+server/main.py
+  s_7ff0be377bb807::t_a80876a147fcb2 4
+  s_7ff0be377bb807::t_2388524ff688d0 93-94
+  s_7ff0be377bb807::t_4f6d612768ec5c 310-435
+client/src/locales/en.js
+  s_7ff0be377bb807::t_bdbb4eab6d781e 9
+server/data/demand_forecasts.json
+  s_7ff0be377bb807::t_9945e05f9a9fc0 9-11,20-22,31-33,42-44,53-55,64-66,75-77,86-88,97-99
+tests/backend/test_restocking.py
+  s_7ff0be377bb807::t_9d1891b0293285 1-58
+client/src/views/Orders.vue
+  s_7ff0be377bb807::t_bdbb4eab6d781e 77-110,132-133,185-187,194-206,213-214,331-332
+  s_7ff0be377bb807::t_766e3012c9a536 333
+client/src/api.js
+  s_7ff0be377bb807::t_bdbb4eab6d781e 102-116
+client/src/views/Restocking.vue
+  s_7ff0be377bb807::t_137b0758efde4e 1-245
+client/src/locales/ja.js
+  s_7ff0be377bb807::t_bdbb4eab6d781e 9
+client/src/main.js
+  s_7ff0be377bb807::t_bdbb4eab6d781e 10,20
+client/src/App.vue
+  s_7ff0be377bb807::t_bdbb4eab6d781e 25-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bdf36bd3c98d0dae231558a174a5c4ca0726d697",
+  "prompts": {},
+  "sessions": {
+    "s_7ff0be377bb807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee32925f-d8d0-4c99-a24c-19c1af083de0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
