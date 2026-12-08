@@ -1,0 +1,52 @@
+client/src/locales/ja.js
+  s_15684394abe3ae::t_9901e34747b1ee 140-144
+  s_15684394abe3ae::t_2d35195f59a15c 261-262,266-267,272
+  s_15684394abe3ae::t_02c0d5a0d01086 481-486
+  s_15684394abe3ae::t_a544be5636716f 175-176
+  s_15684394abe3ae::t_15a6f7f8446460 346-354,356
+  s_15684394abe3ae::t_56068b9040bac4 67-73,76
+  s_15684394abe3ae::t_edad7dc9be60b4 430
+  s_15684394abe3ae::t_009585350b1593 308-313
+  s_15684394abe3ae::t_1877dc2306b264 230-231,421-422
+  s_15684394abe3ae::t_aa6667f666607d 455-456
+  s_15684394abe3ae::t_e600df019b68c7 120-123
+client/src/locales/en.js
+  s_15684394abe3ae::t_a4c773884c78aa 140-144
+  s_15684394abe3ae::t_6314182bfd25b5 175-176
+  s_15684394abe3ae::t_1877dc2306b264 230-231,421-422
+  s_15684394abe3ae::t_caa9ca1e9c6e00 455-456
+  s_15684394abe3ae::t_53767f87949414 346-354,356
+  s_15684394abe3ae::t_4d759bda8a8e42 67-73,76
+  s_15684394abe3ae::t_191cea10781a16 308-313
+  s_15684394abe3ae::t_fb39a2bdf48e73 430
+  s_15684394abe3ae::t_2d35195f59a15c 261-262,266-267,272
+  s_15684394abe3ae::t_c0de50f9ac8e7b 481-486
+  s_15684394abe3ae::t_c6ff4879090539 120-123
+client/src/views/Categories.vue
+  s_2ac52244b88cc2::t_f4ff911b2adabd 341-343
+  s_2ac52244b88cc2::t_51b8b0f5d89e00 32,34,38,59-69,71-96,99-108,115,118-123,127,129-136,141-147,155-160,175-177,207-223,309,312-316,326-329,332-340,344,349,351,353,361-362
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6f0b2ba98be469cdbc27a41c8ea3e1f75ab97b35",
+  "prompts": {},
+  "sessions": {
+    "s_15684394abe3ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e48137c6-db14-416d-821f-50c94f5a6de2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    },
+    "s_2ac52244b88cc2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ccc3f403-9aea-46a6-b4cb-802227312d78",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
