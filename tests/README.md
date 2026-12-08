@@ -159,3 +159,16 @@ To integrate with CI/CD pipelines:
 - Tests are independent and can run in any order
 - FastAPI TestClient handles app lifecycle automatically
 - Tests run in ~0.13 seconds
+
+## End-to-end tests
+
+Playwright tests in `tests/e2e` cover the critical path (overview, filtered inventory, filtered orders) against the real backend and frontend. Playwright starts both on dedicated ports (API 8101, client 3100), so they can run alongside the dev servers.
+
+```bash
+cd tests/e2e
+npm install
+npx playwright install chromium
+npm test
+```
+
+They run on every pull request and push to `main` via `.github/workflows/e2e.yml`.
