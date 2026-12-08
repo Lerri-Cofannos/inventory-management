@@ -1,0 +1,25 @@
+client/src/components/InventoryDetailModal.vue
+  s_15684394abe3ae::t_72c0e58909c8db 8-14,28,64,110
+client/src/views/Restocking.vue
+  s_15684394abe3ae::t_239ae9b4e92b6f 4-7,10-11,29,53-55,59,68,72,76-104,108,117-122,126-127,290-292
+  s_15684394abe3ae::t_295d5550f3bfe2 293-295
+client/src/views/Inventory.vue
+  s_15684394abe3ae::t_d3809367987807 4-7,13-15,26-36,38,43,47,51-94,96,101,119-124,129-134,191-194,282-285,297,300-303,313-315
+  s_15684394abe3ae::t_8e06f031edcca8 316-317
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "108fc1695e7f23d84e3f8ca6eef7ea4823bcb4e0",
+  "prompts": {},
+  "sessions": {
+    "s_15684394abe3ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e48137c6-db14-416d-821f-50c94f5a6de2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@healthhero.com>"
+    }
+  }
+}
