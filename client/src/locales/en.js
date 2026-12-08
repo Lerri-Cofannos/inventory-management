@@ -64,9 +64,16 @@ export default {
       days: 'days',
       actions: 'Actions',
       createPO: 'Create PO',
-      viewPO: 'View PO'
+      viewPO: 'View PO',
+      summary: '{count} items, {units} units short'
+    },
+    tips: {
+      sku: 'Stock Keeping Unit: the unique product code',
+      onTimeRate: 'Share of delivered orders that arrived on or before the expected date',
+      avgFulfillmentDays: 'Average days from order date to delivery, for delivered orders'
     },
     topProducts: {
+      summary: '{count} products, top: {name}',
       title: 'Top Products by Revenue',
       sku: 'SKU',
       product: 'Product',
@@ -110,6 +117,10 @@ export default {
     preferredSupplier: 'Preferred Supplier',
     safetyStock: 'Safety Stock',
     targetMargin: 'Target Margin',
+    lowBadge: '{n} low',
+    moreRecs: '+{n} more',
+    storage: 'Storage & Handling',
+    coverageTip: 'Stock covers {r}x the reorder point (1.0x = at reorder point, 2x+ = comfortable).',
     coverage: 'Stock Coverage',
     trend: {
       increasing: 'Increasing',
@@ -126,6 +137,11 @@ export default {
     description: 'Track and manage all inventory items',
     stockLevels: 'Stock Levels',
     skus: 'SKUs',
+    summary: '{count} SKUs, {low} low stock',
+    tips: {
+      sku: 'Stock keeping unit: the unique code identifying this item',
+      reorderPoint: 'Stock level at or below which the item should be reordered'
+    },
     searchPlaceholder: 'Search by item name or SKU...',
     clearSearch: 'Clear search',
     noItems: 'No items match your search or filters.',
@@ -156,6 +172,8 @@ export default {
     sku: 'SKU',
     close: 'Close',
     closeDialog: 'Close dialog',
+    tipSku: 'Stock keeping unit: the unique code identifying this item',
+    tipReorderPoint: 'Stock level at or below which the item should be reordered',
     quantityOnHand: 'Quantity on Hand',
     stockLevel: 'Stock Level',
     vsReorderPoint: 'vs. reorder point',
@@ -209,6 +227,8 @@ export default {
       expectedDelivery: 'Expected Delivery',
       status: 'Status',
       badge: 'Submitted',
+      summary: '{cost} total',
+      leadTimeTip: 'Days between submission and expected delivery',
       empty: 'No submitted restocking orders yet.',
       loadError: 'Failed to load submitted orders: {detail}'
     }
@@ -238,15 +258,18 @@ export default {
       procurement: 'Procurement',
       operational: 'Operational',
       labor: 'Labor',
-      overhead: 'Overhead'
+      overhead: 'Overhead',
+      summary: 'Peak: {month}, {amount}'
     },
     categorySpending: {
       title: 'Spending by Category',
-      ofTotal: 'of total'
+      ofTotal: 'of total',
+      summary: 'Top: {category}, {amount}'
     },
     transactions: {
       title: 'Recent Transactions',
       id: 'ID',
+      summary: '{count} transactions',
       description: 'Description',
       vendor: 'Vendor',
       date: 'Date',
@@ -282,6 +305,12 @@ export default {
       change: 'Change',
       trend: 'Trend',
       period: 'Period'
+    },
+    tips: {
+      sku: 'Stock keeping unit: the unique product code',
+      forecastedDemand: 'Units expected to be demanded over the forecast period',
+      change: 'Forecasted demand compared with current demand, in percent',
+      period: 'Time window the forecast covers'
     }
   },
 
@@ -314,7 +343,17 @@ export default {
       change: 'Change',
       growthRate: 'Growth Rate'
     },
+    tips: {
+      avgOrderValue: 'Total revenue divided by the number of orders',
+      fulfillmentRate: 'Share of orders fulfilled in the quarter',
+      growthRate: 'Revenue change versus the previous month, in percent'
+    },
+    summary: {
+      peakMonth: 'Peak: {month} ({amount})',
+      monthsCount: '{count} months'
+    },
     stats: {
+      title: 'Summary',
       totalRevenueYTD: 'Total Revenue (YTD)',
       avgMonthlyRevenue: 'Avg Monthly Revenue',
       totalOrdersYTD: 'Total Orders (YTD)',
@@ -379,6 +418,8 @@ export default {
     lowPriority: 'Low Priority',
     totalItems: 'Total Backlog Items',
     itemsTitle: 'Backlog Items',
+    shortageTip: 'Quantity needed minus quantity available',
+    skuTip: 'Stock keeping unit, the unique product code',
     noItems: 'No backlog items - all orders can be fulfilled',
     loadError: 'Failed to load backlog: {message}'
   },
@@ -386,6 +427,7 @@ export default {
   backlogDetail: {
     title: 'Inventory Shortage Details',
     sku: 'SKU',
+    skuTip: 'Stock Keeping Unit: the unique product code',
     priorityLabel: '{priority} Priority',
     shortageAmount: 'Shortage Amount',
     daysDelayed: 'Days Delayed',
@@ -410,6 +452,8 @@ export default {
     totalRevenue: 'Total Revenue',
     currentStock: 'Current Stock',
     reorderPoint: 'Reorder Point',
+    skuTip: 'Stock Keeping Unit: the unique product code',
+    reorderPointTip: 'Stock level at or below which the item is considered low and should be reordered',
     firstOrderDate: 'First Order Date',
     stockStatus: 'Stock Status',
     units: 'units',
@@ -434,6 +478,12 @@ export default {
       remaining: 'Remaining'
     },
     recommendedItems: 'Recommended Items ({count})',
+    budgetSummary: 'Budget {amount}',
+    itemsSummary: '{count} items, {cost}',
+    tips: {
+      sku: 'Stock keeping unit: the unique code identifying this item',
+      leadTime: 'Days between placing the order and receiving the goods'
+    },
     placeOrder: 'Place Order',
     placingOrder: 'Placing Order...',
     loadingRecommendations: 'Loading recommendations...',

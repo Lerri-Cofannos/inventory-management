@@ -64,9 +64,16 @@ export default {
       days: '日',
       actions: '操作',
       createPO: '発注書を作成',
-      viewPO: '発注書を表示'
+      viewPO: '発注書を表示',
+      summary: '{count}件、不足 {units}個'
+    },
+    tips: {
+      sku: 'Stock Keeping Unit: 商品を一意に識別するコード',
+      onTimeRate: '納品済み注文のうち、予定日以前に到着した割合',
+      avgFulfillmentDays: '納品済み注文の、注文日から納品までの平均日数'
     },
     topProducts: {
+      summary: '{count}製品、トップ: {name}',
       title: '収益別トップ製品',
       sku: 'SKU',
       product: '製品',
@@ -110,6 +117,10 @@ export default {
     preferredSupplier: '優先サプライヤー',
     safetyStock: '安全在庫',
     targetMargin: '目標利益率',
+    lowBadge: '不足{n}件',
+    moreRecs: '他{n}件',
+    storage: '保管・取扱',
+    coverageTip: '在庫は発注点の{r}倍です（1.0倍=発注点、2倍以上=十分）。',
     coverage: '在庫カバー率',
     trend: {
       increasing: '増加',
@@ -126,6 +137,11 @@ export default {
     description: 'すべての在庫品目の追跡と管理',
     stockLevels: '在庫レベル',
     skus: 'SKU',
+    summary: '{count}件のSKU、在庫僅少 {low}件',
+    tips: {
+      sku: '在庫管理単位: この品目を識別する一意のコード',
+      reorderPoint: 'この在庫水準以下になったら再発注する基準値'
+    },
     searchPlaceholder: '品目名またはSKUで検索...',
     clearSearch: '検索をクリア',
     noItems: '検索条件または絞り込みに一致する品目がありません。',
@@ -156,6 +172,8 @@ export default {
     sku: 'SKU',
     close: '閉じる',
     closeDialog: '詳細を閉じる',
+    tipSku: '在庫管理単位: この品目を識別する一意のコード',
+    tipReorderPoint: 'この在庫水準以下になったら再発注する基準値',
     quantityOnHand: '手持在庫数',
     stockLevel: '在庫水準',
     vsReorderPoint: '再注文点比',
@@ -209,6 +227,8 @@ export default {
       expectedDelivery: '予定配達日',
       status: 'ステータス',
       badge: '提出済み',
+      summary: '合計 {cost}',
+      leadTimeTip: '提出から予定配達日までの日数',
       empty: '提出済みの補充発注はまだありません。',
       loadError: '提出済みの注文の読み込みに失敗しました: {detail}'
     }
@@ -238,15 +258,18 @@ export default {
       procurement: '調達',
       operational: '運営',
       labor: '人件費',
-      overhead: '間接費'
+      overhead: '間接費',
+      summary: 'ピーク: {month}、{amount}'
     },
     categorySpending: {
       title: 'カテゴリ別支出',
-      ofTotal: '全体の'
+      ofTotal: '全体の',
+      summary: '最大: {category}、{amount}'
     },
     transactions: {
       title: '最近の取引',
       id: 'ID',
+      summary: '{count}件の取引',
       description: '説明',
       vendor: 'ベンダー',
       date: '日付',
@@ -282,6 +305,12 @@ export default {
       change: '変化',
       trend: 'トレンド',
       period: '期間'
+    },
+    tips: {
+      sku: '在庫管理単位: 製品を識別する一意のコード',
+      forecastedDemand: '予測期間中に見込まれる需要数量',
+      change: '現在の需要に対する予測需要の変化率',
+      period: '予測が対象とする期間'
     }
   },
 
@@ -314,7 +343,17 @@ export default {
       change: '増減',
       growthRate: '成長率'
     },
+    tips: {
+      avgOrderValue: '総収益を注文数で割った値',
+      fulfillmentRate: '四半期内に履行された注文の割合',
+      growthRate: '前月と比較した収益の変化率'
+    },
+    summary: {
+      peakMonth: 'ピーク: {month}（{amount}）',
+      monthsCount: '{count}か月'
+    },
     stats: {
+      title: 'サマリー',
       totalRevenueYTD: '総収益（年初来）',
       avgMonthlyRevenue: '月平均収益',
       totalOrdersYTD: '総注文数（年初来）',
@@ -379,6 +418,8 @@ export default {
     lowPriority: '低優先度',
     totalItems: 'バックオーダー総数',
     itemsTitle: 'バックオーダー項目',
+    shortageTip: '必要数量から利用可能数量を引いた数',
+    skuTip: '在庫管理単位。商品ごとの一意のコード',
     noItems: 'バックオーダー項目はありません - すべての注文を履行できます',
     loadError: 'バックオーダーの読み込みに失敗しました: {message}'
   },
@@ -386,6 +427,7 @@ export default {
   backlogDetail: {
     title: '在庫不足の詳細',
     sku: 'SKU',
+    skuTip: 'Stock Keeping Unit: 商品を一意に識別するコード',
     priorityLabel: '{priority}優先度',
     shortageAmount: '不足数量',
     daysDelayed: '遅延日数',
@@ -410,6 +452,8 @@ export default {
     totalRevenue: '総売上',
     currentStock: '現在庫',
     reorderPoint: '発注点',
+    skuTip: 'Stock Keeping Unit: 商品を一意に識別するコード',
+    reorderPointTip: 'この在庫水準以下になると在庫僅少とみなされ、再発注が必要になる基準値',
     firstOrderDate: '初回注文日',
     stockStatus: '在庫ステータス',
     units: '個',
@@ -434,6 +478,12 @@ export default {
       remaining: '残額'
     },
     recommendedItems: '推奨品目 ({count})',
+    budgetSummary: '予算 {amount}',
+    itemsSummary: '{count}品目、{cost}',
+    tips: {
+      sku: '在庫管理単位: この品目を識別する一意のコード',
+      leadTime: '発注から納品までにかかる日数'
+    },
     placeOrder: '発注する',
     placingOrder: '発注中...',
     loadingRecommendations: '推奨内容を読み込んでいます...',
