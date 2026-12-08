@@ -5,11 +5,13 @@
         <div class="modal-container" @click.stop>
           <div class="modal-header">
             <h3 class="modal-title">{{ t('inventoryDetail.title') }}</h3>
-            <button class="close-button" :aria-label="t('inventoryDetail.closeDialog')" @click="close">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </button>
+            <Tooltip :text="t('inventoryDetail.closeDialog')">
+              <button class="close-button" :aria-label="t('inventoryDetail.closeDialog')" @click="close">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </Tooltip>
           </div>
 
           <div class="modal-body">
@@ -23,7 +25,7 @@
               </div>
               <div class="item-title-section">
                 <h4 class="item-name">{{ translateProductName(inventoryItem.name) }}</h4>
-                <div class="item-sku">{{ t('inventoryDetail.sku') }}: {{ inventoryItem.sku }}</div>
+                <div class="item-sku"><Tooltip :text="t('inventoryDetail.tipSku')"><span class="has-tip">{{ t('inventoryDetail.sku') }}</span></Tooltip>: {{ inventoryItem.sku }}</div>
               </div>
               <span class="stock-badge" :class="stockTone">
                 {{ stockStatusLabel }}
@@ -59,7 +61,7 @@
               </div>
 
               <div class="info-item">
-                <div class="info-label">{{ t('inventoryDetail.reorderPoint') }}</div>
+                <div class="info-label"><Tooltip :text="t('inventoryDetail.tipReorderPoint')"><span class="has-tip">{{ t('inventoryDetail.reorderPoint') }}</span></Tooltip></div>
                 <div class="info-value">{{ inventoryItem.reorder_point }} {{ t('inventoryDetail.units') }}</div>
               </div>
 
@@ -105,6 +107,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from '../composables/useI18n'
+import Tooltip from './ui/Tooltip.vue'
 import { formatCurrencyWithDecimals } from '../utils/currency'
 
 const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()

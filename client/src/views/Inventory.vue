@@ -1,16 +1,18 @@
 <template>
   <div class="inventory">
     <div class="page-header">
-      <h2>{{ t('inventory.title') }}</h2>
-      <p>{{ t('inventory.description') }}</p>
+      <div class="title-with-info">
+        <h2>{{ t('inventory.title') }}</h2>
+        <InfoTip :text="t('inventory.description')" />
+      </div>
     </div>
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else>
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">{{ t('inventory.stockLevels') }} ({{ filteredItems.length }} {{ t('inventory.skus') }})</h3>
+      <CollapsibleCard id="inventory.stockLevels" :title="`${t('inventory.stockLevels')} (${filteredItems.length} ${t('inventory.skus')})`">
+        <template #summary>{{ t('inventory.summary', { count: filteredItems.length, low: lowStockCount }) }}</template>
+        <template #actions>
           <div class="search-box">
             <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
               <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
@@ -21,64 +23,82 @@
               :placeholder="t('inventory.searchPlaceholder')"
               class="search-input"
             />
-            <button
-              v-if="searchQuery"
-              @click="searchQuery = ''"
-              class="clear-search"
-              :title="t('inventory.clearSearch')"
-              :aria-label="t('inventory.clearSearch')"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
-              </svg>
-            </button>
+            <Tooltip v-if="searchQuery" :text="t('inventory.clearSearch')" class="clear-search-tip">
+              <button
+                @click="searchQuery = ''"
+                class="clear-search"
+                :aria-label="t('inventory.clearSearch')"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                </svg>
+              </button>
+            </Tooltip>
           </div>
-        </div>
+        </template>
         <div class="table-container">
           <table>
             <thead>
               <tr>
-                <th>{{ t('inventory.table.sku') }}</th>
+                <th><Tooltip :text="t('inventory.tips.sku')"><span class="has-tip">{{ t('inventory.table.sku') }}</span></Tooltip></th>
                 <th>{{ t('inventory.table.itemName') }}</th>
-                <th>{{ t('inventory.table.category') }}</th>
                 <th>{{ t('inventory.table.quantityOnHand') }}</th>
-                <th>{{ t('inventory.table.reorderPoint') }}</th>
-                <th>{{ t('inventory.table.unitCost') }}</th>
-                <th>{{ t('inventory.table.totalValue') }}</th>
-                <th>{{ t('inventory.table.location') }}</th>
                 <th>{{ t('inventory.table.status') }}</th>
+                <th><span class="visually-hidden">{{ t('common.details') }}</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr
-                v-for="item in filteredItems"
-                :key="item.id"
-                class="clickable-row"
-                @click="showItemDetail(item)"
-              >
-                <td><strong>{{ item.sku }}</strong></td>
-                <td>{{ translateProductName(item.name) }}</td>
-                <td>
-                  <span class="category-pill" :style="categoryPillStyle(item.category)">{{ translateCategory(item.category) }}</span>
-                </td>
-                <td><strong>{{ item.quantity_on_hand }}</strong></td>
-                <td>{{ item.reorder_point }}</td>
-                <td>{{ formatMoney(item.unit_cost) }}</td>
-                <td><strong>{{ formatMoney(item.quantity_on_hand * item.unit_cost) }}</strong></td>
-                <td>{{ translateWarehouse(item.location) }}</td>
-                <td>
-                  <span :class="['badge', getStockStatusClass(item)]">
-                    {{ getStockStatus(item) }}
-                  </span>
-                </td>
-              </tr>
+              <template v-for="item in filteredItems" :key="item.id">
+                <tr
+                  class="clickable-row"
+                  @click="showItemDetail(item)"
+                >
+                  <td><strong>{{ item.sku }}</strong></td>
+                  <td><TruncatedText :text="translateProductName(item.name)" max-width="320px" /></td>
+                  <td><strong>{{ item.quantity_on_hand }}</strong></td>
+                  <td>
+                    <span :class="['badge', getStockStatusClass(item)]">
+                      {{ getStockStatus(item) }}
+                    </span>
+                  </td>
+                  <td class="toggle-cell">
+                    <ExpandToggle :expanded="isExpanded(item.id)" @toggle="toggleRow(item.id)" />
+                  </td>
+                </tr>
+                <tr v-if="isExpanded(item.id)" class="row-detail">
+                  <td colspan="5">
+                    <dl class="detail-grid">
+                      <div>
+                        <dt>{{ t('inventory.table.category') }}</dt>
+                        <dd><span class="category-pill" :style="categoryPillStyle(item.category)">{{ translateCategory(item.category) }}</span></dd>
+                      </div>
+                      <div>
+                        <dt><Tooltip :text="t('inventory.tips.reorderPoint')"><span class="has-tip">{{ t('inventory.table.reorderPoint') }}</span></Tooltip></dt>
+                        <dd>{{ item.reorder_point }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('inventory.table.unitCost') }}</dt>
+                        <dd>{{ formatMoney(item.unit_cost) }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('inventory.table.totalValue') }}</dt>
+                        <dd><strong>{{ formatMoney(item.quantity_on_hand * item.unit_cost) }}</strong></dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('inventory.table.location') }}</dt>
+                        <dd>{{ translateWarehouse(item.location) }}</dd>
+                      </div>
+                    </dl>
+                  </td>
+                </tr>
+              </template>
               <tr v-if="filteredItems.length === 0">
-                <td colspan="9" class="empty-state">{{ t('inventory.noItems') }}</td>
+                <td colspan="5" class="empty-state">{{ t('inventory.noItems') }}</td>
               </tr>
             </tbody>
           </table>
         </div>
-      </div>
+      </CollapsibleCard>
     </div>
 
     <InventoryDetailModal
@@ -96,11 +116,22 @@ import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrencyWithDecimals } from '../utils/currency'
 import InventoryDetailModal from '../components/InventoryDetailModal.vue'
+import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
+import Tooltip from '../components/ui/Tooltip.vue'
+import InfoTip from '../components/ui/InfoTip.vue'
+import TruncatedText from '../components/ui/TruncatedText.vue'
+import ExpandToggle from '../components/ui/ExpandToggle.vue'
+import { useExpandableRows } from '../composables/useDisclosure'
 
 export default {
   name: 'Inventory',
   components: {
-    InventoryDetailModal
+    InventoryDetailModal,
+    CollapsibleCard,
+    Tooltip,
+    InfoTip,
+    TruncatedText,
+    ExpandToggle
   },
   setup() {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
@@ -156,6 +187,10 @@ export default {
         return STATUS_ORDER[statusA] - STATUS_ORDER[statusB]
       })
     })
+
+    const lowStockCount = computed(() => filteredItems.value.filter(item => getStockStatusKey(item) === 'lowStock').length)
+
+    const { isExpanded, toggle: toggleRow } = useExpandableRows()
 
     const loadInventory = async () => {
       try {
@@ -244,7 +279,10 @@ export default {
       showItemDetail,
       formatMoney,
       translateProductName,
-      translateWarehouse
+      translateWarehouse,
+      lowStockCount,
+      isExpanded,
+      toggleRow
     }
   }
 }
@@ -256,28 +294,13 @@ export default {
 }
 
 .page-header h2 {
-  margin-bottom: var(--space-1);
-}
-
-.page-header p {
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-6);
-  padding: var(--space-6) var(--space-6);
-  border-bottom: 1px solid var(--border);
-}
-
-.card-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text);
   margin: 0;
+}
+
+.toggle-cell {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
 }
 
 .search-box {
@@ -285,6 +308,11 @@ export default {
   display: flex;
   align-items: center;
   min-width: 300px;
+}
+
+.clear-search-tip {
+  position: absolute;
+  right: 0.5rem;
 }
 
 .search-icon {
@@ -319,8 +347,6 @@ export default {
 }
 
 .clear-search {
-  position: absolute;
-  right: 0.5rem;
   display: flex;
   align-items: center;
   justify-content: center;

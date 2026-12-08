@@ -1,11 +1,14 @@
 <template>
   <div class="restocking">
     <div class="page-header">
-      <h2>{{ t('restockingPage.title') }}</h2>
-      <p>{{ t('restockingPage.description') }}</p>
+      <div class="title-with-info">
+        <h2>{{ t('restockingPage.title') }}</h2>
+        <InfoTip :text="t('restockingPage.description')" />
+      </div>
     </div>
 
-    <div class="card budget-card">
+    <CollapsibleCard id="restocking.budget" :title="t('restockingPage.budget')" class="budget-card">
+      <template #summary>{{ t('restockingPage.budgetSummary', { amount: formatMoney(budget) }) }}</template>
       <div class="budget-row">
         <label for="budget-slider" class="budget-label">{{ t('restockingPage.budget') }}</label>
         <span class="budget-value">{{ formatMoney(budget) }}</span>
@@ -23,7 +26,7 @@
         <span>{{ formatMoney(0) }}</span>
         <span>{{ formatMoney(500000) }}</span>
       </div>
-    </div>
+    </CollapsibleCard>
 
     <div v-if="confirmation" class="confirmation">
       <strong>{{ t('restockingPage.confirmation.placed', { orderNumber: confirmation.order_number }) }}</strong>
@@ -47,13 +50,13 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-header">
-        <h3 class="card-title">{{ t('restockingPage.recommendedItems', { count: recommendation.items.length }) }}</h3>
+    <CollapsibleCard id="restocking.recommended" :title="t('restockingPage.recommendedItems', { count: recommendation.items.length })">
+      <template #summary>{{ t('restockingPage.itemsSummary', { count: recommendation.items.length, cost: formatMoney(recommendation.total_cost) }) }}</template>
+      <template #actions>
         <button class="place-order-btn" :disabled="!canSubmit" @click="placeOrder">
           {{ submitting ? t('restockingPage.placingOrder') : t('restockingPage.placeOrder') }}
         </button>
-      </div>
+      </template>
       <div v-if="loading" class="loading">{{ t('restockingPage.loadingRecommendations') }}</div>
       <div v-else-if="recommendation.items.length === 0" class="loading">
         {{ t('restockingPage.noItems') }}
@@ -62,29 +65,47 @@
         <table>
           <thead>
             <tr>
-              <th>{{ t('restockingPage.table.sku') }}</th>
+              <th><Tooltip :text="t('restockingPage.tips.sku')"><span class="has-tip">{{ t('restockingPage.table.sku') }}</span></Tooltip></th>
               <th>{{ t('restockingPage.table.name') }}</th>
-              <th>{{ t('restockingPage.table.category') }}</th>
               <th class="num">{{ t('restockingPage.table.quantity') }}</th>
-              <th class="num">{{ t('restockingPage.table.unitCost') }}</th>
               <th class="num">{{ t('restockingPage.table.lineTotal') }}</th>
-              <th class="num">{{ t('restockingPage.table.leadTime') }}</th>
+              <th><span class="visually-hidden">{{ t('common.details') }}</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in recommendation.items" :key="item.item_sku">
-              <td><strong>{{ item.item_sku }}</strong></td>
-              <td>{{ translateProductName(item.item_name) }}</td>
-              <td>{{ translateCategory(item.category) }}</td>
-              <td class="num">{{ item.quantity.toLocaleString() }}</td>
-              <td class="num">{{ formatMoney(item.unit_cost) }}</td>
-              <td class="num"><strong>{{ formatMoney(item.total_cost) }}</strong></td>
-              <td class="num">{{ item.lead_time_days }}</td>
-            </tr>
+            <template v-for="item in recommendation.items" :key="item.item_sku">
+              <tr>
+                <td><strong>{{ item.item_sku }}</strong></td>
+                <td><TruncatedText :text="translateProductName(item.item_name)" max-width="320px" /></td>
+                <td class="num">{{ item.quantity.toLocaleString() }}</td>
+                <td class="num"><strong>{{ formatMoney(item.total_cost) }}</strong></td>
+                <td class="toggle-cell">
+                  <ExpandToggle :expanded="isExpanded(item.item_sku)" @toggle="toggleRow(item.item_sku)" />
+                </td>
+              </tr>
+              <tr v-if="isExpanded(item.item_sku)" class="row-detail">
+                <td colspan="5">
+                  <dl class="detail-grid">
+                    <div>
+                      <dt>{{ t('restockingPage.table.category') }}</dt>
+                      <dd>{{ translateCategory(item.category) }}</dd>
+                    </div>
+                    <div>
+                      <dt>{{ t('restockingPage.table.unitCost') }}</dt>
+                      <dd>{{ formatMoney(item.unit_cost) }}</dd>
+                    </div>
+                    <div>
+                      <dt><Tooltip :text="t('restockingPage.tips.leadTime')"><span class="has-tip">{{ t('restockingPage.table.leadTime') }}</span></Tooltip></dt>
+                      <dd>{{ item.lead_time_days }}</dd>
+                    </div>
+                  </dl>
+                </td>
+              </tr>
+            </template>
           </tbody>
         </table>
       </div>
-    </div>
+    </CollapsibleCard>
   </div>
 </template>
 
@@ -93,8 +114,16 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '../api'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrency } from '../utils/currency'
+import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
+import Tooltip from '../components/ui/Tooltip.vue'
+import InfoTip from '../components/ui/InfoTip.vue'
+import TruncatedText from '../components/ui/TruncatedText.vue'
+import ExpandToggle from '../components/ui/ExpandToggle.vue'
+import { useExpandableRows } from '../composables/useDisclosure'
 
 const { t, currentCurrency, currentLocale, translateProductName } = useI18n()
+
+const { isExpanded, toggle: toggleRow } = useExpandableRows()
 
 const budget = ref(25000)
 const recommendation = ref({ budget: 25000, total_cost: 0, remaining_budget: 25000, items: [] })
@@ -183,7 +212,6 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
 
 <style scoped>
 .budget-card {
-  padding: var(--space-6);
   margin-bottom: var(--space-6);
 }
 
@@ -256,6 +284,12 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
 }
 
 .num {
+  text-align: right;
+}
+
+.toggle-cell {
+  width: 1%;
+  white-space: nowrap;
   text-align: right;
 }
 
