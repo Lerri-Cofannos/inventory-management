@@ -1,0 +1,7 @@
+{
+  "enabledMcpjsonServers": [
+    "playwright",
+    "github"
+  ],
+  "worktree": {"bgIsolation": "none"}
+}
