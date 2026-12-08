@@ -5,11 +5,13 @@
         <div class="modal-container tasks-modal-container" @click.stop>
           <div class="modal-header">
             <h3 class="modal-title">{{ t('tasks.title') }}</h3>
-            <button class="close-button" :aria-label="t('common.close')" @click="close">
+            <Tooltip :text="t('common.close')">
+              <button class="close-button" :aria-label="t('common.close')" @click="close">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
               </svg>
             </button>
+            </Tooltip>
           </div>
 
           <div class="modal-body">
@@ -86,9 +88,11 @@
                     />
                     <span class="task-title" @click="$emit('toggle-task', task.id)">{{ task.title }}</span>
                   </div>
-                  <button @click="$emit('delete-task', task.id)" class="task-delete-btn" :title="t('tasks.deleteTask')" :aria-label="t('tasks.deleteTask')">
+                  <Tooltip :text="t('tasks.deleteTask')">
+                    <button @click="$emit('delete-task', task.id)" class="task-delete-btn" :aria-label="t('tasks.deleteTask')">
                     ×
                   </button>
+                  </Tooltip>
                 </div>
 
                 <div class="task-footer">
@@ -122,11 +126,13 @@
 <script>
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../composables/useI18n'
+import Tooltip from './ui/Tooltip.vue'
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24
 
 export default {
   name: 'TasksModal',
+  components: { Tooltip },
   props: {
     isOpen: {
       type: Boolean,

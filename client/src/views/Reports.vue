@@ -1,8 +1,10 @@
 <template>
   <div class="reports">
     <div class="page-header">
-      <h2>{{ t('reports.title') }}</h2>
-      <p>{{ t('reports.description') }}</p>
+      <div class="title-with-info">
+        <h2>{{ t('reports.title') }}</h2>
+        <InfoTip :text="t('reports.description')" />
+      </div>
     </div>
 
     <div v-if="loading" class="loading">{{ t('reports.loading') }}</div>
@@ -12,10 +14,7 @@
 
       <template v-else>
         <!-- Quarterly Performance -->
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('reports.quarterly.title') }}</h3>
-          </div>
+        <CollapsibleCard id="reports.quarterly" :title="t('reports.quarterly.title')">
           <div class="table-container">
             <table class="reports-table">
               <thead>
@@ -23,8 +22,8 @@
                   <th>{{ t('reports.quarterly.quarter') }}</th>
                   <th>{{ t('reports.quarterly.totalOrders') }}</th>
                   <th>{{ t('reports.quarterly.totalRevenue') }}</th>
-                  <th>{{ t('reports.quarterly.avgOrderValue') }}</th>
-                  <th>{{ t('reports.quarterly.fulfillmentRate') }}</th>
+                  <th><Tooltip :text="t('reports.tips.avgOrderValue')"><span class="has-tip" tabindex="0">{{ t('reports.quarterly.avgOrderValue') }}</span></Tooltip></th>
+                  <th><Tooltip :text="t('reports.tips.fulfillmentRate')"><span class="has-tip" tabindex="0">{{ t('reports.quarterly.fulfillmentRate') }}</span></Tooltip></th>
                 </tr>
               </thead>
               <tbody>
@@ -42,13 +41,11 @@
               </tbody>
             </table>
           </div>
-        </div>
+        </CollapsibleCard>
 
         <!-- Monthly Trends Chart -->
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('reports.monthlyTrend.title') }}</h3>
-          </div>
+        <CollapsibleCard id="reports.monthlyTrend" :title="t('reports.monthlyTrend.title')" :default-open="false">
+          <template #summary>{{ peakMonthSummary }}</template>
           <div class="chart-container">
             <div class="bar-chart">
               <div v-for="month in monthlyData" :key="month.month" class="bar-wrapper">
@@ -56,20 +53,25 @@
                   <div
                     class="bar"
                     :style="{ height: getBarHeight(month.revenue) + 'px' }"
-                    :title="formatAmountWhole(month.revenue)"
+                    @mouseenter="showBarTip($event, month)"
+                    @mousemove="moveBarTip($event)"
+                    @mouseleave="hideBarTip"
                   ></div>
                 </div>
                 <div class="bar-label">{{ formatMonth(month.month) }}</div>
               </div>
             </div>
           </div>
-        </div>
+          <FloatingTip :visible="barTip.visible" :x="barTip.x" :y="barTip.y">
+            <strong>{{ barTip.label }}</strong>
+            <div>{{ t('reports.monthOverMonth.revenue') }}: {{ barTip.revenue }}</div>
+            <div>{{ t('reports.monthOverMonth.orders') }}: {{ barTip.orders }}</div>
+          </FloatingTip>
+        </CollapsibleCard>
 
         <!-- Month-over-Month Comparison -->
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('reports.monthOverMonth.title') }}</h3>
-          </div>
+        <CollapsibleCard id="reports.monthOverMonth" :title="t('reports.monthOverMonth.title')" :default-open="false">
+          <template #summary>{{ t('reports.summary.monthsCount', { count: monthlyData.length }) }}</template>
           <div class="table-container">
             <table class="reports-table">
               <thead>
@@ -78,7 +80,7 @@
                   <th>{{ t('reports.monthOverMonth.orders') }}</th>
                   <th>{{ t('reports.monthOverMonth.revenue') }}</th>
                   <th>{{ t('reports.monthOverMonth.change') }}</th>
-                  <th>{{ t('reports.monthOverMonth.growthRate') }}</th>
+                  <th><Tooltip :text="t('reports.tips.growthRate')"><span class="has-tip" tabindex="0">{{ t('reports.monthOverMonth.growthRate') }}</span></Tooltip></th>
                 </tr>
               </thead>
               <tbody>
@@ -102,28 +104,30 @@
               </tbody>
             </table>
           </div>
-        </div>
+        </CollapsibleCard>
       </template>
 
       <!-- Summary Stats -->
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-label">{{ t('reports.stats.totalRevenueYTD') }}</div>
-          <div class="stat-value">{{ formatAmountWhole(totalRevenue) }}</div>
+      <CollapsibleCard id="reports.stats" :title="t('reports.stats.title')">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">{{ t('reports.stats.totalRevenueYTD') }}</div>
+            <div class="stat-value">{{ formatAmountWhole(totalRevenue) }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">{{ t('reports.stats.avgMonthlyRevenue') }}</div>
+            <div class="stat-value">{{ formatAmountWhole(avgMonthlyRevenue) }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">{{ t('reports.stats.totalOrdersYTD') }}</div>
+            <div class="stat-value">{{ totalOrders }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">{{ t('reports.stats.bestQuarter') }}</div>
+            <div class="stat-value">{{ bestQuarter }}</div>
+          </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">{{ t('reports.stats.avgMonthlyRevenue') }}</div>
-          <div class="stat-value">{{ formatAmountWhole(avgMonthlyRevenue) }}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">{{ t('reports.stats.totalOrdersYTD') }}</div>
-          <div class="stat-value">{{ totalOrders }}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">{{ t('reports.stats.bestQuarter') }}</div>
-          <div class="stat-value">{{ bestQuarter }}</div>
-        </div>
-      </div>
+      </CollapsibleCard>
     </div>
   </div>
 </template>
@@ -134,6 +138,10 @@ import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrency, formatCurrencyWithDecimals } from '../utils/currency'
+import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
+import FloatingTip from '../components/ui/FloatingTip.vue'
+import InfoTip from '../components/ui/InfoTip.vue'
+import Tooltip from '../components/ui/Tooltip.vue'
 
 const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
@@ -150,6 +158,7 @@ const toRate = (value) => {
 
 export default {
   name: 'Reports',
+  components: { CollapsibleCard, FloatingTip, InfoTip, Tooltip },
   setup() {
     const { t, currentCurrency } = useI18n()
 
@@ -304,6 +313,36 @@ export default {
       return sign + rate.toFixed(1) + '%'
     }
 
+    const barTip = ref({ visible: false, x: 0, y: 0, label: '', revenue: '', orders: 0 })
+
+    const showBarTip = (event, month) => {
+      barTip.value = {
+        visible: true,
+        x: event.clientX,
+        y: event.clientY,
+        label: formatMonth(month.month),
+        revenue: formatAmount(month.revenue),
+        orders: toNumber(month.order_count)
+      }
+    }
+
+    const moveBarTip = (event) => {
+      barTip.value = { ...barTip.value, x: event.clientX, y: event.clientY }
+    }
+
+    const hideBarTip = () => {
+      barTip.value = { ...barTip.value, visible: false }
+    }
+
+    const peakMonthSummary = computed(() => {
+      let peak = null
+      for (const month of monthlyData.value) {
+        if (peak === null || toNumber(month.revenue) > toNumber(peak.revenue)) peak = month
+      }
+      if (!peak) return ''
+      return t('reports.summary.peakMonth', { month: formatMonth(peak.month), amount: formatAmountWhole(peak.revenue) })
+    })
+
     onMounted(() => {
       loadData()
     })
@@ -325,6 +364,11 @@ export default {
       formatQuarter,
       formatMonth,
       getBarHeight,
+      barTip,
+      showBarTip,
+      moveBarTip,
+      hideBarTip,
+      peakMonthSummary,
       formatFulfillment,
       getFulfillmentClass,
       getChangeValue,
@@ -441,7 +485,6 @@ export default {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: var(--space-4);
-  margin-top: var(--space-6);
 }
 
 .stat-card {

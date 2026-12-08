@@ -1,113 +1,95 @@
 <template>
   <div class="demand">
     <div class="page-header">
-      <h2>{{ t('demand.title') }}</h2>
-      <p>{{ t('demand.description') }}</p>
+      <div class="title-with-info">
+        <h2>{{ t('demand.title') }}</h2>
+        <InfoTip :text="t('demand.description')" />
+      </div>
     </div>
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else>
-      <div class="demand-trend-cards">
-        <div class="trend-card increasing-card">
-          <div class="trend-header">
-            <div class="trend-icon">↑</div>
-            <div>
-              <div class="trend-label">{{ t('demand.increasingDemand') }}</div>
-              <div class="trend-count">{{ t('demand.itemsCount', { count: getForecastsByTrend('increasing').length }) }}</div>
-            </div>
-          </div>
-          <div class="trend-items">
-            <div v-for="item in getForecastsByTrend('increasing').slice(0, 5)" :key="item.id" class="trend-item">
-              <span class="item-name">{{ translateProductName(item.item_name) }}</span>
-              <span class="item-change">{{ getChangePercent(item) }}%</span>
-            </div>
-            <div v-if="getForecastsByTrend('increasing').length > 5" class="more-items">
-              +{{ getForecastsByTrend('increasing').length - 5 }} {{ t('demand.more') }}
-            </div>
-          </div>
-        </div>
-
-        <div class="trend-card stable-card">
-          <div class="trend-header">
-            <div class="trend-icon">→</div>
-            <div>
-              <div class="trend-label">{{ t('demand.stableDemand') }}</div>
-              <div class="trend-count">{{ t('demand.itemsCount', { count: getForecastsByTrend('stable').length }) }}</div>
-            </div>
-          </div>
-          <div class="trend-items">
-            <div v-for="item in getForecastsByTrend('stable').slice(0, 5)" :key="item.id" class="trend-item">
-              <span class="item-name">{{ translateProductName(item.item_name) }}</span>
-              <span class="item-change neutral">{{ getChangePercent(item) }}%</span>
-            </div>
-            <div v-if="getForecastsByTrend('stable').length > 5" class="more-items">
-              +{{ getForecastsByTrend('stable').length - 5 }} {{ t('demand.more') }}
-            </div>
-          </div>
-        </div>
-
-        <div class="trend-card decreasing-card">
-          <div class="trend-header">
-            <div class="trend-icon">↓</div>
-            <div>
-              <div class="trend-label">{{ t('demand.decreasingDemand') }}</div>
-              <div class="trend-count">{{ t('demand.itemsCount', { count: getForecastsByTrend('decreasing').length }) }}</div>
-            </div>
-          </div>
-          <div class="trend-items">
-            <div v-for="item in getForecastsByTrend('decreasing').slice(0, 5)" :key="item.id" class="trend-item">
-              <span class="item-name">{{ translateProductName(item.item_name) }}</span>
-              <span class="item-change">{{ getChangePercent(item) }}%</span>
-            </div>
-            <div v-if="getForecastsByTrend('decreasing').length > 5" class="more-items">
-              +{{ getForecastsByTrend('decreasing').length - 5 }} {{ t('demand.more') }}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">{{ t('demand.demandForecasts') }}</h3>
-        </div>
+      <CollapsibleCard id="demand.forecasts" :title="t('demand.demandForecasts')">
         <div class="table-container">
           <table>
             <thead>
               <tr>
-                <th>{{ t('demand.table.sku') }}</th>
+                <th><Tooltip :text="t('demand.tips.sku')"><span class="has-tip" tabindex="0">{{ t('demand.table.sku') }}</span></Tooltip></th>
                 <th>{{ t('demand.table.itemName') }}</th>
-                <th>{{ t('demand.table.currentDemand') }}</th>
-                <th>{{ t('demand.table.forecastedDemand') }}</th>
-                <th>{{ t('demand.table.change') }}</th>
+                <th><Tooltip :text="t('demand.tips.forecastedDemand')"><span class="has-tip" tabindex="0">{{ t('demand.table.forecastedDemand') }}</span></Tooltip></th>
+                <th><Tooltip :text="t('demand.tips.change')"><span class="has-tip" tabindex="0">{{ t('demand.table.change') }}</span></Tooltip></th>
                 <th>{{ t('demand.table.trend') }}</th>
-                <th>{{ t('demand.table.period') }}</th>
+                <th class="col-toggle"><span class="visually-hidden">{{ t('common.showDetails') }}</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="forecast in forecasts" :key="forecast.id">
-                <td><strong>{{ forecast.item_sku }}</strong></td>
-                <td>{{ translateProductName(forecast.item_name) }}</td>
-                <td>{{ forecast.current_demand }}</td>
-                <td><strong>{{ forecast.forecasted_demand }}</strong></td>
-                <td>
-                  <span :style="{ color: getChangeColor(forecast) }">
-                    {{ getChangePercent(forecast) }}%
-                  </span>
-                </td>
-                <td>
-                  <span :class="['badge', forecast.trend]">
-                    {{ t(`trends.${forecast.trend}`) }}
-                  </span>
-                </td>
-                <td>{{ translatePeriod(forecast.period) }}</td>
-              </tr>
+              <template v-for="forecast in forecasts" :key="forecast.id">
+                <tr>
+                  <td><strong>{{ forecast.item_sku }}</strong></td>
+                  <td><TruncatedText :text="translateProductName(forecast.item_name)" max-width="280px" /></td>
+                  <td><strong>{{ forecast.forecasted_demand }}</strong></td>
+                  <td>
+                    <span :style="{ color: getChangeColor(forecast) }">
+                      {{ getChangePercent(forecast) }}%
+                    </span>
+                  </td>
+                  <td>
+                    <span :class="['badge', forecast.trend]">
+                      {{ t(`trends.${forecast.trend}`) }}
+                    </span>
+                  </td>
+                  <td class="col-toggle">
+                    <ExpandToggle :expanded="isExpanded(forecast.id)" @toggle="toggleRow(forecast.id)" />
+                  </td>
+                </tr>
+                <tr v-if="isExpanded(forecast.id)" class="row-detail">
+                  <td colspan="6">
+                    <dl class="detail-grid">
+                      <div>
+                        <dt>{{ t('demand.table.currentDemand') }}</dt>
+                        <dd>{{ forecast.current_demand }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('demand.table.period') }}</dt>
+                        <dd>{{ translatePeriod(forecast.period) }}</dd>
+                      </div>
+                    </dl>
+                  </td>
+                </tr>
+              </template>
               <tr v-if="forecasts.length === 0">
-                <td colspan="7" class="empty-state">{{ t('demand.noMatches') }}</td>
+                <td colspan="6" class="empty-state">{{ t('demand.noMatches') }}</td>
               </tr>
             </tbody>
           </table>
         </div>
+      </CollapsibleCard>
+
+      <div class="demand-trend-cards">
+        <CollapsibleCard
+          v-for="group in trendGroups"
+          :key="group.trend"
+          :id="`demand.trend.${group.trend}`"
+          :title="t(group.labelKey)"
+          :default-open="false"
+          :class="['trend-card', group.cardClass]"
+        >
+          <template #summary>{{ t('demand.itemsCount', { count: group.items.length }) }}</template>
+          <div class="trend-header">
+            <div class="trend-icon">{{ group.icon }}</div>
+            <div class="trend-count">{{ t('demand.itemsCount', { count: group.items.length }) }}</div>
+          </div>
+          <div class="trend-items">
+            <div v-for="item in group.items.slice(0, 5)" :key="item.id" class="trend-item">
+              <span class="item-name"><TruncatedText :text="translateProductName(item.item_name)" max-width="200px" /></span>
+              <span :class="['item-change', { neutral: group.trend === 'stable' }]">{{ getChangePercent(item) }}%</span>
+            </div>
+            <div v-if="group.items.length > 5" class="more-items">
+              +{{ group.items.length - 5 }} {{ t('demand.more') }}
+            </div>
+          </div>
+        </CollapsibleCard>
       </div>
     </div>
   </div>
@@ -118,14 +100,22 @@ import { ref, onMounted, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { useExpandableRows } from '../composables/useDisclosure'
+import CollapsibleCard from '../components/ui/CollapsibleCard.vue'
+import ExpandToggle from '../components/ui/ExpandToggle.vue'
+import InfoTip from '../components/ui/InfoTip.vue'
+import Tooltip from '../components/ui/Tooltip.vue'
+import TruncatedText from '../components/ui/TruncatedText.vue'
 
 export default {
   name: 'Demand',
+  components: { CollapsibleCard, ExpandToggle, InfoTip, Tooltip, TruncatedText },
   setup() {
     const { t, translateProductName } = useI18n()
     const loading = ref(true)
     const error = ref(null)
     const allForecasts = ref([])
+    const { isExpanded, toggle: toggleRow } = useExpandableRows()
 
     // Use shared filters
     const { selectedCategory } = useFilters()
@@ -155,6 +145,12 @@ export default {
     const getForecastsByTrend = (trend) => {
       return forecasts.value.filter(f => f.trend === trend)
     }
+
+    const trendGroups = computed(() => [
+      { trend: 'increasing', icon: '↑', labelKey: 'demand.increasingDemand', cardClass: 'increasing-card', items: getForecastsByTrend('increasing') },
+      { trend: 'stable', icon: '→', labelKey: 'demand.stableDemand', cardClass: 'stable-card', items: getForecastsByTrend('stable') },
+      { trend: 'decreasing', icon: '↓', labelKey: 'demand.decreasingDemand', cardClass: 'decreasing-card', items: getForecastsByTrend('decreasing') }
+    ])
 
     const getChangePercent = (forecast) => {
       const current = Number(forecast.current_demand)
@@ -205,6 +201,9 @@ export default {
       error,
       forecasts,
       getForecastsByTrend,
+      trendGroups,
+      isExpanded,
+      toggleRow,
       getChangePercent,
       getChangeColor,
       translatePeriod,
@@ -352,6 +351,11 @@ export default {
   font-style: italic;
   text-align: center;
   padding: var(--space-2);
+}
+
+.col-toggle {
+  width: 44px;
+  text-align: right;
 }
 
 .empty-state {
