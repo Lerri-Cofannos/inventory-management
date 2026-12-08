@@ -96,3 +96,13 @@ See the [Claude Code Hooks Documentation](https://docs.claude.com/en/docs/claude
 - Logs are created in `.claude/logs/` directory
 - Check that `CLAUDE_PROJECT_DIR` environment variable is set correctly
 - Try running the hook manually to test: `./.claude/hooks/post-tool-use.sh`
+
+### Lint on Edit (`lint-on-edit.sh`)
+
+**Purpose**: Enforces the strict lint policy on every file Claude touches.
+
+**Trigger**: PostToolUse on `Edit|Write|MultiEdit` (configured in `.claude/settings.json`).
+
+**Behavior**: `*.py` → `ruff check` (root `ruff.toml`); `client/**/*.{js,mjs,vue}` → `oxlint --deny-warnings` (`client/.oxlintrc.json`). On violations it exits 2 and feeds the errors back to Claude.
+
+**Requirements**: `uv`, `jq`, and `npm install` in `client/`.

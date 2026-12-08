@@ -56,6 +56,13 @@ Use the Task tool with these specialized subagents for appropriate tasks:
 - Charts: Custom SVG, CSS Grid for layouts
 - No emojis in UI
 
+## Lint Policy (strict, enforced)
+- **Python**: Ruff (`ruff.toml` at repo root) — run `uvx ruff@0.17.6 check` from repo root
+- **JS/Vue**: Oxlint (`client/.oxlintrc.json`) — run `cd client && npm run lint`
+- A PostToolUse hook (`.claude/hooks/lint-on-edit.sh`) lints every file touched by Edit/Write and blocks on violations: fix them, never weaken the config
+- `# noqa: CODE` / `oxlint-disable-next-line rule` only with the specific rule, and only when the fix would break an external contract
+- CI runs both linters (`.github/workflows/lint.yml`)
+
 ## Workspace
 
 Always work and commit directly on main

@@ -1,0 +1,30 @@
+required-version = ">=0.17"
+target-version = "py311"
+line-length = 100
+extend-exclude = ["**/node_modules", "**/.venv", "tests/e2e"]
+
+[lint]
+select = [
+  "F", "E", "W", "I", "N", "UP", "B", "A", "C4", "C90", "DTZ", "EM", "FBT", "FAST",
+  "ICN", "ISC", "LOG", "G", "PIE", "PT", "PTH", "Q", "RET", "RSE", "S", "SIM", "SLF",
+  "TID", "TC", "ARG", "PERF", "PL", "FURB", "RUF", "T20", "BLE", "TRY", "ANN", "ASYNC",
+]
+ignore = [
+  "ISC001",
+  "TRY003",
+  "EM101",
+  "EM102",
+]
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.pylint]
+max-args = 6
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "ANN", "SLF001", "FBT"]
+"server/generate_data.py" = ["S311", "T201"]

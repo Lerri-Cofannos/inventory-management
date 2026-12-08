@@ -1,0 +1,79 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "eslint",
+    "oxc",
+    "unicorn",
+    "import",
+    "promise",
+    "vue"
+  ],
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error",
+    "pedantic": "error",
+    "style": "off",
+    "restriction": "off"
+  },
+  "rules": {
+    "eqeqeq": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "no-console": [
+      "error",
+      {
+        "allow": [
+          "warn",
+          "error"
+        ]
+      }
+    ],
+    "no-debugger": "error",
+    "no-alert": "error",
+    "no-eval": "error",
+    "no-param-reassign": "error",
+    "no-implicit-coercion": "error",
+    "default-case-last": "error",
+    "curly": "error",
+    "import/no-cycle": "error",
+    "import/no-duplicates": "error",
+    "import/max-dependencies": "off",
+    "no-inline-comments": "off",
+    "vue/no-multiple-slot-args": "error",
+    "vue/require-typed-ref": "off",
+    "vue/define-props-declaration": "off",
+    "vue/define-emits-declaration": "off",
+    "max-lines": [
+      "error",
+      {
+        "max": 600,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "max-lines-per-function": "off",
+    "max-depth": [
+      "error",
+      4
+    ]
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "node_modules/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "src/locales/*.js"
+      ],
+      "rules": {
+        "max-lines": "off"
+      }
+    }
+  ]
+}
