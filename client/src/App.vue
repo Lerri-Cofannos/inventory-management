@@ -667,4 +667,51 @@ tbody tr:hover {
   margin: var(--space-4) 0;
   font-size: 14px;
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.has-tip {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.title-with-info {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.row-detail > td {
+  background: var(--bg);
+  padding: var(--space-4) var(--space-6);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3) var(--space-6);
+}
+
+.detail-grid dt {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: var(--space-1);
+}
+
+.detail-grid dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
 </style>

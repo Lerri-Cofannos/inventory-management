@@ -580,6 +580,12 @@ export default {
     search: 'Search',
     filter: 'Filter',
     export: 'Export',
-    items: 'items'
+    items: 'items',
+    moreInfo: 'More information',
+    expand: 'Expand',
+    collapse: 'Collapse',
+    showDetails: 'Show details',
+    hideDetails: 'Hide details',
+    details: 'Details'
   }
 }

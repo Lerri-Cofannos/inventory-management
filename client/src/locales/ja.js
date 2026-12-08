@@ -580,7 +580,13 @@ export default {
     search: '検索',
     filter: 'フィルター',
     export: 'エクスポート',
-    items: '件'
+    items: '件',
+    moreInfo: '詳細情報',
+    expand: '展開',
+    collapse: '折りたたむ',
+    showDetails: '詳細を表示',
+    hideDetails: '詳細を隠す',
+    details: '詳細'
   },
 
   // Product Names
